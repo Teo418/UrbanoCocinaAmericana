@@ -52,8 +52,9 @@ npm run dev
 
 Abrí `http://localhost:5173`. Para detener Vite, usá `Ctrl+C`.
 El frontend puede arrancar sin el backend: por ahora muestra una pantalla
-inicial. Las páginas y componentes existentes se integrarán en los próximos
-ítems, junto con los servicios, utilidades e identidad visual.
+inicial. Los servicios y utilidades de reservas ya están disponibles; las
+páginas y componentes existentes se integrarán en los próximos ítems,
+junto con la identidad visual.
 
 ## Comandos del frontend
 
@@ -79,3 +80,38 @@ ajustá `API_PROXY_TARGET` y reiniciá Vite. También podés definir esa variabl
 en la terminal antes de iniciar el frontend. Este proxy se utiliza durante
 el desarrollo; un despliegue de producción necesitará su propia configuración
 para conectar la API.
+
+## Servicios y utilidades del frontend
+
+Las peticiones HTTP se centralizan en `frontend/src/services/apiClient.js`.
+Este cliente extrae `data` de las respuestas `{ success, data }` y lanza un
+`ApiError` con `message` y `status` si una operación falla. Un fallo de
+conexión tiene estado `0`; las cancelaciones conservan su error `AbortError`.
+
+`reservasService.js` ofrece `getReservas`, `getReserva`, `createReserva`,
+`updateReserva` y `deleteReserva`. Todas aceptan como último argumento un
+objeto opcional `{ signal }` para cancelar una petición. No se realizan
+peticiones a productos, fotos o eventos: sus endpoints todavía no existen.
+
+Los servicios usan `VITE_API_URL`, cuyo valor predeterminado es `/api`.
+Podés definir una URL completa que incluya `/api`, por ejemplo
+`http://localhost:3001/api`. Una URL de otro origen requiere configurar
+CORS en el backend; durante el desarrollo se recomienda usar el proxy.
+Las variables `VITE_` son públicas y se incorporan al compilar el frontend.
+
+En `frontend/src/utils` se encuentran la validación de reservas, la
+conversión de campos numéricos al formato de la API, el formateo local de
+fechas, horas y precios en pesos argentinos, los datos informativos del
+boceto y los estados pendiente, confirmada y cancelada.
+
+El hook `useAsyncResource(loader, fallbackMessage)` devuelve
+`{ data, loading, error, reload }`. El `loader` recibe `{ signal }` y debe
+ser una función estable, como un servicio exportado o una función creada
+con `useCallback`. El hook cancela las consultas al desmontarse o cambiar
+de recurso e ignora resultados de cargas anteriores. Las pantallas son
+responsables de mostrar sus estados y notificaciones.
+
+Para las nuevas reservas se valida que la fecha no sea anterior a hoy.
+La edición permite fechas históricas; la cantidad de personas y el número
+de cliente deben ser enteros positivos. La validación de React no reemplaza
+la validación del backend.
