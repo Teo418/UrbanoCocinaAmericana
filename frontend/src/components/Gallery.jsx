@@ -1,32 +1,79 @@
 import { useState } from 'react';
 import Dialog from './Dialog.jsx';
 import Button from './Button.jsx';
-import ResourceState from './ResourceState.jsx';
 import Icon from './Icon.jsx';
-import { safeImageUrl } from '../utils/format.js';
+import ResourceState from './ResourceState.jsx';
 
-export default function Gallery({ resource, loading, reload, onEvents }) {
+const VISIBLE_PHOTOS = 5;
+
+export default function Gallery({ photos, onEvents }) {
   const [selected, setSelected] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [start, setStart] = useState(0);
-  const photos = (resource?.data || []).filter((photo) => safeImageUrl(photo.urlImagen) && photo.estadoAprobacion === 'aprobada');
   const active = selected === null ? null : photos[selected];
+  const maxStart = Math.max(0, photos.length - VISIBLE_PHOTOS);
 
-  return <section className="section gallery-section" id="galeria" aria-labelledby="gallery-title">
-    <div className="container">
-      <div className="section-heading"><div><h2 id="gallery-title">El lugar.</h2><p>Conocé Urbano a través de nuestra galería.</p></div><Button variant="secondary" icon="calendar" onClick={onEvents}>Próximos eventos</Button></div>
-      {loading ? <ResourceState loading /> : resource?.error
-        ? <ResourceState title="La galería todavía no está disponible" icon="photo" onRetry={reload}>Volvé a intentarlo en unos minutos.</ResourceState>
-        : photos.length === 0 ? <ResourceState title="Todavía no hay fotos publicadas" icon="photo">Las fotos del lugar aparecerán acá.</ResourceState>
-          : <><div className="gallery-grid">{photos.slice(start, start + 5).map((photo, index) => <button className="gallery-photo" key={photo.id} type="button" aria-label={`Ampliar foto ${start + index + 1} de Urbano`} onClick={() => setSelected(start + index)}><img src={safeImageUrl(photo.urlImagen)} alt={photo.descripcion || `Foto ${start + index + 1} de Urbano Cocina Americana`} width="640" height="480" loading="lazy" /></button>)}</div>
-            <div className="gallery-controls"><Button variant="secondary" disabled={start === 0} onClick={() => setStart(Math.max(0, start - 5))}>Anteriores</Button><span>{start + 1}–{Math.min(start + 5, photos.length)} de {photos.length}</span><Button variant="secondary" disabled={start + 5 >= photos.length} onClick={() => setStart(start + 5)}>Siguientes</Button></div></>}
-      <div className="gallery-add"><Button variant="secondary" icon="plus" onClick={() => setAddOpen(true)}>Agregar fotos</Button></div>
-    </div>
-    <Dialog open={!!active} onClose={() => setSelected(null)} title="Una mirada a Urbano">
-      {active && <><img className="lightbox-photo" src={safeImageUrl(active.urlImagen)} alt={active.descripcion || 'Foto de Urbano Cocina Americana'} /><div className="dialog__actions"><Button variant="secondary" disabled={selected === 0} onClick={() => setSelected(selected - 1)}>Anterior</Button><span>{selected + 1} / {photos.length}</span><Button variant="secondary" disabled={selected === photos.length - 1} onClick={() => setSelected(selected + 1)}>Siguiente <Icon name="chevron" /></Button></div></>}
-    </Dialog>
-    <Dialog open={addOpen} onClose={() => setAddOpen(false)} title="Compartí tu mirada">
-      <p>La carga de fotos todavía no está habilitada. Cuando esté disponible, vas a poder compartir tus momentos en Urbano desde acá.</p><Button variant="secondary" onClick={() => setAddOpen(false)}>Entendido</Button>
-    </Dialog>
-  </section>;
+  function movePhoto(direction) {
+    setSelected((current) => Math.max(0, Math.min(photos.length - 1, current + direction)));
+  }
+
+  return (
+    <section className="section gallery-section" id="galeria" tabIndex={-1} aria-labelledby="gallery-title">
+      <div className="container">
+        <div className="section-heading" data-reveal>
+          <div><h2 id="gallery-title">El lugar</h2><p>Ambiente urbano. Espíritu americano.</p></div>
+          <Button variant="secondary" icon="calendar" onClick={onEvents}>Próximos eventos</Button>
+        </div>
+        <p className="gallery-note" id="gallery-note">Galería ilustrativa de ambientes y cocina. No son fotografías del local.</p>
+        {photos.length ? (
+          <>
+            <div className="gallery-grid" aria-describedby="gallery-note">
+              {photos.slice(start, start + VISIBLE_PHOTOS).map((photo, index) => (
+                <button className="gallery-photo" key={photo.id} type="button" data-reveal
+                  aria-label={`Ampliar imagen ilustrativa: ${photo.title}`} onClick={() => setSelected(start + index)}>
+                  <img src={photo.src} alt={photo.alt} width="1000" height="800" loading="lazy" />
+                  <span className="gallery-photo__caption">{photo.title}<Icon name="plus" size={18} /></span>
+                </button>
+              ))}
+            </div>
+            <div className="gallery-controls">
+              <Button variant="secondary" disabled={start === 0} aria-label="Fotos anteriores"
+                onClick={() => setStart(Math.max(0, start - 1))}><Icon name="chevron" className="icon--back" />Anteriores</Button>
+              <span role="status">{start + 1}–{Math.min(start + VISIBLE_PHOTOS, photos.length)} de {photos.length}</span>
+              <Button variant="secondary" disabled={start >= maxStart} aria-label="Fotos siguientes"
+                onClick={() => setStart(Math.min(maxStart, start + 1))}>Siguientes<Icon name="chevron" /></Button>
+            </div>
+          </>
+        ) : <ResourceState title="Todavía no hay fotos publicadas" icon="photo">Las próximas imágenes aparecerán acá.</ResourceState>}
+        <div className="gallery-add" data-reveal>
+          <Button variant="secondary" icon="plus" onClick={() => setAddOpen(true)}>Agregar fotos</Button>
+        </div>
+      </div>
+      <Dialog open={!!active} onClose={() => setSelected(null)} title="Imagen ilustrativa" onKeyDown={(event) => {
+          if (!active) return;
+          if (event.key === 'ArrowLeft') { event.preventDefault(); movePhoto(-1); }
+          if (event.key === 'ArrowRight') { event.preventDefault(); movePhoto(1); }
+        }}>
+        {active && <div>
+          <img className="lightbox-photo" src={active.src} alt={active.alt} />
+          <p className="lightbox-caption">{active.title} · <a href={active.source} target="_blank" rel="noreferrer">
+            {active.author ? `${active.author} / ` : ''}Unsplash
+          </a></p>
+          <div className="dialog__actions">
+            <Button variant="secondary" disabled={selected === 0} onClick={() => movePhoto(-1)}>
+              <Icon name="chevron" className="icon--back" />Anterior
+            </Button>
+            <span role="status">{selected + 1} / {photos.length}</span>
+            <Button variant="secondary" disabled={selected === photos.length - 1} onClick={() => movePhoto(1)}>
+              Siguiente<Icon name="chevron" />
+            </Button>
+          </div>
+        </div>}
+      </Dialog>
+      <Dialog open={addOpen} onClose={() => setAddOpen(false)} title="Compartí tu mirada">
+        <p>La carga de fotos todavía no está habilitada. Cuando esté disponible, vas a poder compartir tus momentos en Urbano desde acá.</p>
+        <Button variant="secondary" onClick={() => setAddOpen(false)}>Entendido</Button>
+      </Dialog>
+    </section>
+  );
 }

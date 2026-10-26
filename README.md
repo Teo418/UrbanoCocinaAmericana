@@ -51,10 +51,10 @@ npm run dev
 ```
 
 Abrí `http://localhost:5173`. Para detener Vite, usá `Ctrl+C`.
-El frontend puede arrancar sin el backend: por ahora muestra una pantalla
-inicial. Los servicios y utilidades de reservas ya están disponibles; las
-páginas y componentes existentes se integrarán en los próximos ítems,
-junto con la identidad visual.
+El frontend puede arrancar sin el backend y muestra la portada basada en el
+boceto original. Incluye navegación, presentación, carta pendiente, galería
+ilustrativa y footer. Los servicios y utilidades de reservas están disponibles;
+la integración de los formularios y la gestión corresponde al próximo ítem.
 
 ## Comandos del frontend
 
@@ -115,3 +115,31 @@ Para las nuevas reservas se valida que la fecha no sea anterior a hoy.
 La edición permite fechas históricas; la cantidad de personas y el número
 de cliente deben ser enteros positivos. La validación de React no reemplaza
 la validación del backend.
+
+## Portada e identidad visual
+
+La portada respeta el orden del boceto y la identidad de
+`Justificaciones de Diseño (1).docx`: carbón `#1A1A1A`, naranja `#E8571A`,
+amarillo neón `#F5E642`, títulos Bebas Neue y textos Inter. Las fuentes y
+las imágenes se alojan dentro de `frontend/src/assets`; sus fuentes y
+licencias están documentadas en el README de esa carpeta.
+
+La navegación usa rutas con hash: `#/`, `#/menu`, `#/nosotros` y `#/galeria`.
+Las dos últimas enfocan y desplazan la vista hacia la sección correspondiente.
+El encabezado conserva delivery y reserva visibles también en móvil.
+
+La galería muestra material ilustrativo, permite recorrerlo y ampliarlo con
+botones o flechas del teclado. Los diálogos se pueden cerrar con Escape.
+Las animaciones respetan la preferencia de movimiento reducido y su ausencia
+no oculta contenido.
+
+Mientras faltan sus funcionalidades, carta, delivery, eventos y carga de fotos
+ofrecen información clara sin realizar peticiones a endpoints inexistentes.
+Las rutas `#/reservar` y `#/reservas` muestran un aviso temporal: la conexión
+de los formularios con la API corresponde al siguiente ítem.
+
+Como todavía no hay productos publicados, el bloque de destacados muestra
+“La carta llega pronto” en lugar de tarjetas con nombres y precios inventados.
+El footer conserva tres columnas y utiliza la tercera para navegación, porque
+no hay teléfonos ni redes verificados. La marca tipográfica reemplaza el logo
+pendiente sin atribuirle un registro de marca.

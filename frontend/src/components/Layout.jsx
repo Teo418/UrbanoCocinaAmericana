@@ -1,44 +1,100 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Brand from './Brand.jsx';
 import Button from './Button.jsx';
 import Dialog from './Dialog.jsx';
 import Icon from './Icon.jsx';
 import { business } from '../utils/content.js';
+import { galleryPhotos } from '../utils/media.js';
+
+const links = [['/', 'Inicio'], ['/menu', 'Menú'], ['/nosotros', 'Sobre nosotros'], ['/galeria', 'Galería']];
 
 export default function Layout({ children, route }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const menuButton = useRef(null);
+  const previousRoute = useRef(route);
+
   useEffect(() => {
     setMenuOpen(false);
     setDeliveryOpen(false);
+
+    const section = route === '/nosotros' ? 'nosotros' : route === '/galeria' ? 'galeria' : null;
+    if (section || previousRoute.current !== route) {
+      const target = document.getElementById(section || 'contenido');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'start' });
+    }
+    previousRoute.current = route;
+    const pageTitle = links.find(([path]) => path === route)?.[1];
+    document.title = pageTitle ? `${pageTitle} · ${business.name}` : business.name;
   }, [route]);
+
+  function closeMenuOnEscape(event) {
+    if (event.key !== 'Escape' || !menuOpen) return;
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  }
 
   return (
     <>
-      <a href="#contenido" className="skip-link" onClick={(event) => { event.preventDefault(); document.getElementById('contenido')?.focus(); }}>Saltar al contenido</a>
-      <header className="header">
+      <a href="#contenido" className="skip-link" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById('contenido')?.focus();
+      }}>Saltar al contenido</a>
+      <header className="header" onKeyDown={closeMenuOnEscape}>
         <div className="header__inner container">
           <Brand />
-          <button type="button" className="icon-button nav-toggle" aria-label={menuOpen ? 'Cerrar navegación' : 'Abrir navegación'} aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
-          <nav id="main-nav" className={`nav ${menuOpen ? 'nav--open' : ''}`} aria-label="Navegación principal" onKeyDown={(event) => { if (event.key === 'Escape') setMenuOpen(false); }}>
-            {[['/', 'Inicio'], ['/menu', 'Menú'], ['/nosotros', 'Sobre nosotros'], ['/galeria', 'Galería']].map(([path, text]) => <a key={path} href={`#${path}`} aria-current={route === path ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{text}</a>)}
-            <Button variant="secondary" onClick={() => { setMenuOpen(false); setDeliveryOpen(true); }}>Pedir delivery <Icon name="arrow" size={16} /></Button>
-            <a href="#/reservar" className="button button--primary" aria-current={route === '/reservar' ? 'page' : undefined}>Reservar mesa <Icon name="arrow" size={16} /></a>
+          <button ref={menuButton} type="button" className="icon-button nav-toggle"
+            aria-label={menuOpen ? 'Cerrar navegación' : 'Abrir navegación'}
+            aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen(!menuOpen)}>
+            <Icon name={menuOpen ? 'close' : 'menu'} />
+          </button>
+          <nav id="main-nav" className={`nav ${menuOpen ? 'nav--open' : ''}`} aria-label="Navegación principal">
+            {links.map(([path, text]) => (
+              <a key={path} href={`#${path}`} aria-current={route === path ? 'page' : undefined}
+                onClick={() => setMenuOpen(false)}>{text}</a>
+            ))}
           </nav>
+          <div className="header__actions">
+            <Button onClick={() => { setMenuOpen(false); setDeliveryOpen(true); }}>
+              Pedir delivery <Icon name="arrow" size={16} />
+            </Button>
+            <a href="#/reservar" className="button button--primary"
+              aria-current={route === '/reservar' ? 'page' : undefined}>
+              Reservar mesa <Icon name="arrow" size={16} />
+            </a>
+          </div>
         </div>
       </header>
       <main id="contenido" tabIndex={-1}>{children}</main>
       <footer className="footer">
         <div className="container footer__grid">
-          <div><Brand large /><p>Lo mejor de Texas, con power.</p></div>
-          <div><h2>Encontranos</h2><p>{business.address}</p><p>{business.hours}</p></div>
-          <div><h2>Tu próxima visita</h2><a href="#/reservar">Reservar una mesa <Icon name="arrow" size={16} /></a><a href="#/reservas">Gestionar reservas <Icon name="arrow" size={16} /></a></div>
+          <div><Brand large /><p>{business.slogan}</p></div>
+          <div><h2>Información</h2><p>{business.address}</p><p>{business.hours}</p></div>
+          <div>
+            <h2>Tu próxima visita</h2>
+            <a href="#/reservar">Reservar una mesa <Icon name="arrow" size={16} /></a>
+            <a href="#/reservas">Gestionar reservas <Icon name="arrow" size={16} /></a>
+            <a href="#/menu">Conocer la carta <Icon name="arrow" size={16} /></a>
+          </div>
         </div>
-        <div className="container footer__bottom"><span>© {new Date().getFullYear()} Urbano Cocina Americana</span><span>Hecho para compartir.</span></div>
+        <div className="container footer__bottom">
+          <span>© {new Date().getFullYear()} {business.name}</span>
+          <details className="photo-credits">
+            <summary>Créditos de imágenes</summary>
+            <p>Fotografías ilustrativas de ambientes y cocina; no representan al local ni sus productos.</p>
+            <ul>{galleryPhotos.map((photo) => <li key={photo.id}>
+              <a href={photo.source} target="_blank" rel="noreferrer">
+                {photo.title} · {photo.author ? `${photo.author} / ` : ''}Unsplash
+              </a>
+            </li>)}</ul>
+            <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">Licencia Unsplash</a>
+          </details>
+        </div>
       </footer>
-      <Dialog open={deliveryOpen} onClose={() => setDeliveryOpen(false)} title="Delivery">
-        <p>Los pedidos online todavía no están disponibles. Mientras tanto, podés reservar una mesa para visitarnos.</p>
-        <a href="#/reservar" className="button button--primary" onClick={() => setDeliveryOpen(false)}>Reservar mesa <Icon name="arrow" /></a>
+      <Dialog open={deliveryOpen} onClose={() => setDeliveryOpen(false)} title="Pedir delivery">
+        <p>El delivery online todavía no está habilitado. Estamos preparando una nueva forma de acercarte nuestra cocina.</p>
+        <Button variant="secondary" onClick={() => setDeliveryOpen(false)}>Entendido</Button>
       </Dialog>
     </>
   );
