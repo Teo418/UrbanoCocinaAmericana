@@ -71,12 +71,12 @@ describe('Portada y navegación', () => {
     expect(window.location.hash).toBe('#/');
   });
 
-  it('informa que las reservas se integrarán en el próximo ítem', async () => {
+  it('abre el formulario de reserva sin necesitar consultas previas a la API', async () => {
     render(<App />);
     fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /Reservar mesa/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Reservas online' })).toBeVisible();
-    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Reservá tu mesa.' })).toBeVisible();
+    expect(screen.getByRole('form', { name: 'Solicitar reserva' })).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
   });
 

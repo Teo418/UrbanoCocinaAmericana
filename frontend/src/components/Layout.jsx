@@ -25,7 +25,9 @@ export default function Layout({ children, route }) {
       target?.scrollIntoView?.({ block: 'start' });
     }
     previousRoute.current = route;
-    const pageTitle = links.find(([path]) => path === route)?.[1];
+    const pageTitle = links.find(([path]) => path === route)?.[1]
+      || (route === '/reservar' ? 'Reservar mesa' : route === '/reservas' ? 'Reservas'
+        : /^\/reservas\/\d+\/editar$/.test(route) ? 'Editar reserva' : null);
     document.title = pageTitle ? `${pageTitle} · ${business.name}` : business.name;
   }, [route]);
 

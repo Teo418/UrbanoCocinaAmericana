@@ -23,6 +23,9 @@
   --color-muted: #cecbc5;
   --color-secondary: #e8571a;
   --color-accent: #f5e642;
+  --color-danger: #ffb4a9;
+  --color-danger-surface: #982c23;
+  --color-success: #b9ddbd;
   --color-backdrop: rgb(0 0 0 / 75%);
   --font-body: "Inter", sans-serif;
   --font-display: "Bebas Neue", sans-serif;
@@ -147,14 +150,6 @@ figure {
 
 .page-heading p {
   margin-top: 1rem;
-}
-
-.pending-page h1 {
-  margin-block: 2rem 1.5rem;
-}
-
-.pending-page > p {
-  max-width: 46ch;
 }
 
 .back-link {

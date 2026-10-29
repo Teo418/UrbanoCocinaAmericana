@@ -27,6 +27,26 @@
   background: var(--color-text);
 }
 
+.button--text {
+  color: var(--color-text);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.button--danger {
+  color: var(--color-text);
+  background: var(--color-danger-surface);
+}
+
+.icon-button--danger {
+  color: var(--color-danger);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: #484848;
+}
+
 .button:hover:not(:disabled) {
   transform: translateY(-2px);
   text-decoration: underline;
@@ -71,8 +91,15 @@
 
 .resource-state {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 1.25rem;
+}
+
+.resource-state > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .resource-state > svg {
@@ -164,10 +191,15 @@
 .toast p {
   flex: 1;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .toast--error > svg {
-  color: var(--color-secondary);
+  color: var(--color-danger);
+}
+
+.toast--success > svg {
+  color: var(--color-success);
 }
 
 .spinner {
@@ -193,5 +225,9 @@
   .dialog__actions .button {
     gap: 0.5rem;
     padding-inline: 0.75rem;
+  }
+
+  .dialog__actions {
+    flex-wrap: wrap;
   }
 }

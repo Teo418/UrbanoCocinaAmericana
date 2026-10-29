@@ -3,10 +3,38 @@ import reservaRepository from '../repositories/reservaRepository.js';
 import { NotFoundError, BadRequestError } from '../exceptions/AppError.js';
 import Messages from '../enums/Messages.js';
 
-const validarDatosReserva = ({ fecha, hora, cantidadPersonas, idCliente }) => {
-  if (!fecha || !hora || !cantidadPersonas || !idCliente) {
+const camposEditables = ['fecha', 'hora', 'cantidadPersonas', 'idCliente', 'estado'];
+const estados = ['pendiente', 'confirmada', 'cancelada'];
+
+const camposPermitidos = (datos) => {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos) || Object.hasOwn(datos, 'id')) {
     throw new BadRequestError(Messages.RESERVA_INVALID_DATA);
   }
+  return Object.fromEntries(camposEditables.filter((campo) => Object.hasOwn(datos, campo))
+    .map((campo) => [campo, datos[campo]]));
+};
+
+const enteroPositivo = (valor) => {
+  if (typeof valor !== 'number' && !(typeof valor === 'string' && /^\d+$/.test(valor.trim()))) return null;
+  const numero = Number(valor);
+  return Number.isSafeInteger(numero) && numero > 0 ? numero : null;
+};
+
+const validarDatosReserva = (datos, { permitirPasado = false } = {}) => {
+  const { fecha, hora, estado } = datos;
+  const cantidadPersonas = enteroPositivo(datos.cantidadPersonas);
+  const idCliente = enteroPositivo(datos.idCliente);
+  const fechaValida = typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    && !Number.isNaN(Date.parse(`${fecha}T00:00:00Z`))
+    && new Date(`${fecha}T00:00:00Z`).toISOString().slice(0, 10) === fecha;
+  const horaValida = typeof hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(hora);
+  const hoy = new Date();
+  const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  if (!fechaValida || (!permitirPasado && fecha < fechaHoy) || !horaValida
+    || !cantidadPersonas || !idCliente || !estados.includes(estado)) {
+    throw new BadRequestError(Messages.RESERVA_INVALID_DATA);
+  }
+  return { fecha, hora: hora.slice(0, 5), cantidadPersonas, idCliente, estado };
 };
 
 const obtenerTodas = () => {
@@ -22,14 +50,14 @@ const obtenerPorId = (id) => {
 };
 
 const crear = (datosReserva) => {
-  validarDatosReserva(datosReserva);
-  const estado = datosReserva.estado || 'pendiente';
-  return reservaRepository.create({ ...datosReserva, estado });
+  const datos = { estado: 'pendiente', ...camposPermitidos(datosReserva) };
+  return reservaRepository.create(validarDatosReserva(datos));
 };
 
 const actualizar = (id, datosActualizados) => {
-  obtenerPorId(id);
-  return reservaRepository.update(id, datosActualizados);
+  const actual = obtenerPorId(id);
+  const datos = { ...actual, ...camposPermitidos(datosActualizados) };
+  return reservaRepository.update(id, validarDatosReserva(datos, { permitirPasado: true }));
 };
 
 const eliminar = (id) => {

@@ -51,3 +51,10 @@ export function NotificationProvider({ children }) {
 export function useNotifications() {
   return useContext(NotificationContext);
 }
+
+export function useErrorNotification(error) {
+  const { notify } = useNotifications();
+  useEffect(() => {
+    if (error) notify(error.message, 'error');
+  }, [error, notify]);
+}

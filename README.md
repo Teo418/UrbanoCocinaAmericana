@@ -53,8 +53,8 @@ npm run dev
 Abrí `http://localhost:5173`. Para detener Vite, usá `Ctrl+C`.
 El frontend puede arrancar sin el backend y muestra la portada basada en el
 boceto original. Incluye navegación, presentación, carta pendiente, galería
-ilustrativa y footer. Los servicios y utilidades de reservas están disponibles;
-la integración de los formularios y la gestión corresponde al próximo ítem.
+ilustrativa y footer. La creación y gestión de reservas se conectan a la API;
+para guardar o consultar reservas también debe estar ejecutándose el backend.
 
 ## Comandos del frontend
 
@@ -135,11 +135,40 @@ no oculta contenido.
 
 Mientras faltan sus funcionalidades, carta, delivery, eventos y carga de fotos
 ofrecen información clara sin realizar peticiones a endpoints inexistentes.
-Las rutas `#/reservar` y `#/reservas` muestran un aviso temporal: la conexión
-de los formularios con la API corresponde al siguiente ítem.
 
 Como todavía no hay productos publicados, el bloque de destacados muestra
 “La carta llega pronto” en lugar de tarjetas con nombres y precios inventados.
 El footer conserva tres columnas y utiliza la tercera para navegación, porque
 no hay teléfonos ni redes verificados. La marca tipográfica reemplaza el logo
 pendiente sin atribuirle un registro de marca.
+
+## Reservas: flujo de prueba
+
+1. Con ambos servidores iniciados, abrí `http://localhost:5173/#/reservar`.
+2. Elegí una fecha de hoy o posterior, una hora y una cantidad entera de
+   personas. Usá el número de cliente asignado por el local; para una prueba
+   local podés ingresar `1`, porque todavía no hay un recurso de clientes.
+3. Enviá la solicitud: se muestra su número y estado **pendiente**. Esto no
+   garantiza disponibilidad ni confirma automáticamente la mesa.
+4. En `#/reservas` podés consultar, filtrar por número de reserva o cliente,
+   fecha y estado, abrir el detalle, editar o eliminar con confirmación.
+5. La edición usa `#/reservas/:id/editar` y permite modificar los datos y
+   cambiar el estado a pendiente, confirmada o cancelada.
+
+Los formularios conservan lo ingresado ante errores y bloquean envíos
+duplicados durante la espera. Las consultas muestran carga, estados vacíos y
+reintentos. Errores y operaciones exitosas usan las mismas notificaciones;
+los errores permanecen hasta cerrarlos. Los diálogos tienen cierre con Escape
+y mantienen las notificaciones accesibles dentro de la ventana modal. Mientras
+se elimina, no se puede cerrar el diálogo ni volver a enviar la operación.
+
+La API valida también las altas y actualizaciones: fechas y horas reales,
+enteros positivos y estados admitidos. La actualización conserva campos no
+enviados, admite fechas históricas e impide cambiar el ID. Los campos ajenos
+al recurso no se guardan. El almacenamiento sigue siendo en memoria y la
+gestión es una demostración académica sin autenticación; no publicar datos
+personales reales.
+
+Pruebas de regresión: `npm test` desde `frontend/` y desde `backend/`.
+La suite del frontend incluye el flujo de reservas con respuestas HTTP
+simuladas; el backend prueba validaciones y operaciones sin dependencias extra.
