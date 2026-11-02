@@ -1,3 +1,4 @@
+
 # Urbano Cocina Americana
 
 Proyecto web con backend en Node.js/Express y frontend en React en desarrollo.
@@ -5,7 +6,7 @@ Proyecto web con backend en Node.js/Express y frontend en React en desarrollo.
 ## Estructura
 
 ```text
-backend/       API de reservas en Express
+backend/       API de reservas en Express y persistencia SQLite
 frontend/      Aplicación React con Vite
 frontend/src/  Código de la aplicación y pruebas
 ```
@@ -26,7 +27,6 @@ Las dependencias se instalan con npm dentro de cada proyecto. Las carpetas
    cd backend
    npm ci
    ```
-
 2. Iniciá el backend en modo desarrollo:
 
    ```bash
@@ -37,8 +37,42 @@ Las dependencias se instalan con npm dentro de cada proyecto. Las carpetas
 
 Para detener el servidor, usá `Ctrl+C` en su terminal.
 
-La API expone el CRUD de reservas en `/api/reservas`. Actualmente guarda los
-datos en memoria: las reservas se pierden al reiniciar el servidor.
+La API expone el CRUD de reservas en `/api/reservas`. Las reservas se guardan
+en SQLite y se conservan al detener y volver a iniciar el servidor.
+
+## Base de datos SQLite
+
+El backend usa el módulo `node:sqlite` incluido en Node.js 24.14, sin instalar
+un servidor de base de datos ni agregar dependencias de npm. Al arrancar,
+crea automáticamente `backend/data/urbano.sqlite` y aplica las migraciones
+SQL de `backend/src/database/migrations/`. Las migraciones ya aplicadas no
+se repiten ni borran reservas.
+
+La primera base se crea vacía. Los registros que sólo existían en el arreglo
+en memoria de las fases anteriores no se recuperan automáticamente.
+
+Para usar otro archivo, copiá `backend/.env.example` a `backend/.env` y
+modificá `DATABASE_PATH`. Los comandos `npm start` y `npm run dev` cargan ese
+archivo si existe. Las rutas relativas se interpretan desde `backend/`,
+independientemente del directorio desde el que se ejecuta Node; también se
+admiten rutas absolutas. Las variables definidas en la terminal tienen
+prioridad sobre `.env`.
+
+La conexión usa consultas parametrizadas y la tabla agrega restricciones
+para fechas, horas, estados y enteros positivos. Los IDs se generan en SQLite
+y no se reutilizan al eliminar la última reserva o reiniciar el servidor.
+El formato JSON y las rutas de la API se mantienen, por lo que React usa los
+mismos servicios.
+
+El archivo de base de datos y sus archivos auxiliares están excluidos de Git;
+las migraciones sí se versionan. Para hacer una copia simple, detené el backend
+y copiá el archivo indicado por `DATABASE_PATH`. Al cerrar normalmente el
+servidor se cierra también la conexión. No elimines la base para actualizar
+el código.
+
+En Node 24.14 puede aparecer `ExperimentalWarning` al importar SQLite; es
+el aviso de esa versión del módulo y no impide ejecutar la aplicación.
+Referencia: [documentación de SQLite en Node 24.14](https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html).
 
 ## Ejecutar el frontend en local
 
@@ -165,13 +199,21 @@ se elimina, no se puede cerrar el diálogo ni volver a enviar la operación.
 La API valida también las altas y actualizaciones: fechas y horas reales,
 enteros positivos y estados admitidos. La actualización conserva campos no
 enviados, admite fechas históricas e impide cambiar el ID. Los campos ajenos
-al recurso no se guardan. El almacenamiento sigue siendo en memoria y la
-gestión es una demostración académica sin autenticación; no publicar datos
-personales reales.
+al recurso no se guardan. El almacenamiento ahora es persistente en SQLite.
+La gestión sigue siendo una demostración académica sin autenticación; no
+publicar datos personales reales.
 
 Pruebas de regresión: `npm test` desde `frontend/` y desde `backend/`.
 La suite del frontend incluye el flujo de reservas con respuestas HTTP
-simuladas; el backend prueba validaciones y operaciones sin dependencias extra.
+simuladas. El backend prueba validaciones, restricciones de SQLite,
+migraciones y persistencia al cerrar/reabrir la base y reiniciar procesos
+HTTP. Las pruebas usan bases en memoria o archivos temporales aislados y no
+abren ni limpian la base de desarrollo.
+
+Para verificar la persistencia manualmente, creá una reserva desde React,
+detené el backend con `Ctrl+C`, iniciá el mismo backend otra vez y actualizá
+`#/reservas`. La reserva debe seguir allí. Repetí con una edición y con una
+eliminación; el archivo configurado debe ser el mismo en todos los arranques.
 
 ## Accesibilidad y verificación del frontend
 

@@ -7,6 +7,17 @@ build/
 coverage/
 .vitest/
 
+# Local SQLite databases and temporary journals
+backend/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
 # Local environment and secrets
 .env
 .env.*

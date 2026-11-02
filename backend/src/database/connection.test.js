@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import { openDatabase, resolveDatabasePath } from './connection.js';
+import { migrate } from './migrate.js';
+
+describe('Configuración y migraciones de SQLite', () => {
+  it('resuelve la ruta predeterminada desde backend y permite otra ruta relativa', () => {
+    assert.equal(resolveDatabasePath(''), fileURLToPath(new URL('../../data/urbano.sqlite', import.meta.url)));
+    assert.equal(resolveDatabasePath('otra/base.sqlite'), fileURLToPath(new URL('../../otra/base.sqlite', import.meta.url)));
+    assert.equal(resolveDatabasePath(':memory:'), ':memory:');
+  });
+
+  it('crea el esquema y permite volver a aplicar las migraciones sin borrar datos', () => {
+    const database = openDatabase(':memory:');
+    try {
+      database.prepare(`
+        INSERT INTO reservas (fecha, hora, cantidadPersonas, idCliente)
+        VALUES (?, ?, ?, ?)
+      `).run('2099-12-20', '21:00', 3, 12);
+      migrate(database);
+      assert.equal(database.prepare('PRAGMA user_version').get().user_version, 1);
+      assert.equal(database.prepare('SELECT COUNT(*) AS total FROM reservas').get().total, 1);
+      assert.equal(database.prepare('SELECT estado FROM reservas').get().estado, 'pendiente');
+    } finally {
+      database.close();
+    }
+  });
+
+  it('rechaza una versión futura sin cambiarla ni dejar una transacción abierta', () => {
+    const database = new DatabaseSync(':memory:');
+    try {
+      database.exec('PRAGMA user_version = 2;');
+      assert.throws(() => migrate(database), /este backend admite hasta la 1/);
+      assert.equal(database.prepare('PRAGMA user_version').get().user_version, 2);
+      assert.equal(database.isTransaction, false);
+    } finally {
+      database.close();
+    }
+  });
+
+  it('revierte una migración fallida y conserva el contenido preexistente', () => {
+    const database = new DatabaseSync(':memory:');
+    try {
+      database.exec("CREATE TABLE reservas (nota TEXT); INSERT INTO reservas VALUES ('conservar');");
+      assert.throws(() => migrate(database), /already exists/);
+      assert.equal(database.prepare('PRAGMA user_version').get().user_version, 0);
+      assert.equal(database.prepare('SELECT nota FROM reservas').get().nota, 'conservar');
+      assert.equal(database.isTransaction, false);
+    } finally {
+      database.close();
+    }
+  });
+});

@@ -1,7 +1,17 @@
-import { afterEach, describe, it } from 'node:test';
+import { after, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import reservas from './reservaService.js';
 import repository from '../repositories/reservaRepository.js';
+import { closeDatabase } from '../database/connection.js';
+
+const previousDatabasePath = process.env.DATABASE_PATH;
+process.env.DATABASE_PATH = ':memory:';
+
+after(() => {
+  closeDatabase();
+  if (previousDatabasePath === undefined) delete process.env.DATABASE_PATH;
+  else process.env.DATABASE_PATH = previousDatabasePath;
+});
 
 const valid = { fecha: '2099-12-20', hora: '21:30', cantidadPersonas: 2, idCliente: 1 };
 const badRequest = (error) => error.statusCode === 400;
@@ -18,11 +28,11 @@ describe('Validación y CRUD de reservas', () => {
     assert.equal(created.idCliente, 12);
     assert.equal(created.hora, '20:15');
     assert.equal(reservas.obtenerTodas().length, 1);
-    assert.equal(reservas.obtenerPorId(String(created.id)), created);
+    assert.deepEqual(reservas.obtenerPorId(String(created.id)), created);
     const updated = reservas.actualizar(created.id, { estado: 'confirmada' });
     assert.equal(updated.estado, 'confirmada');
     assert.equal(updated.fecha, valid.fecha);
-    assert.equal(reservas.eliminar(created.id), updated);
+    assert.deepEqual(reservas.eliminar(created.id), updated);
     assert.deepEqual(reservas.obtenerTodas(), []);
     assert.throws(() => reservas.obtenerPorId(created.id), { statusCode: 404 });
   });
@@ -45,12 +55,12 @@ describe('Validación y CRUD de reservas', () => {
     for (const invalid of [{ id: 99 }, { cantidadPersonas: 0 }, { fecha: '2099-02-29' },
       { hora: '99:00' }, { idCliente: false }, { estado: 'inexistente' }, null, []]) {
       assert.throws(() => reservas.actualizar(created.id, invalid), badRequest);
-      assert.deepEqual({ ...created }, snapshot);
+      assert.deepEqual({ ...reservas.obtenerPorId(created.id) }, snapshot);
     }
-    reservas.actualizar(created.id, { campoExtra: 'ignorado', fecha: '2000-01-01' });
-    assert.equal(created.fecha, '2000-01-01');
-    assert.equal(created.id, snapshot.id);
-    assert.equal(Object.hasOwn(created, 'campoExtra'), false);
+    const updated = reservas.actualizar(created.id, { campoExtra: 'ignorado', fecha: '2000-01-01' });
+    assert.equal(updated.fecha, '2000-01-01');
+    assert.equal(updated.id, snapshot.id);
+    assert.equal(Object.hasOwn(updated, 'campoExtra'), false);
   });
 
   it('acepta fechas bisiestas reales e ignora campos ajenos al recurso', () => {

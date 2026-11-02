@@ -58,8 +58,9 @@ foco se comprobaron aparte en Chromium.
 
 ## Revisión en navegador
 
-Se ejecutó Chromium con una API Express temporal y datos de prueba en memoria.
-Las reservas de esa sesión se eliminaron al terminar. Se comprobó:
+La revisión original de la fase 6 se ejecutó en Chromium con una API Express
+temporal y datos de prueba en memoria. Desde la fase 7, el backend usa SQLite;
+las pruebas de persistencia usan archivos temporales aislados. Se comprobó:
 
 | Escenario | Resultado observado |
 | --- | --- |
@@ -95,6 +96,6 @@ comprobaron mediante emulación en Chromium.
    reserva. Abrí Eliminar, cancelá y luego repetí confirmando la eliminación.
 5. Para comprobar una conexión fallida, detené el backend y presioná
    Actualizar. Volvé a iniciarlo y elegí Volver a intentar. Las reservas
-   anteriores se pierden porque el almacenamiento todavía está en memoria.
+   deben conservarse si se usa el mismo archivo SQLite en ambos arranques.
 6. Repetí en escritorio y móvil, ampliá el texto al 200% y activá las
    preferencias de movimiento reducido y colores forzados del navegador.

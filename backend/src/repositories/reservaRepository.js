@@ -1,38 +1,56 @@
-// src/repositories/reservaRepository.js
 import Reserva from '../models/Reserva.js';
+import { getDatabase } from '../database/connection.js';
 
-// Persistencia temporal en memoria. Se reemplazará por una base de datos real más adelante.
-let reservas = [];
-let nextId = 1;
+const columns = 'id, fecha, hora, cantidadPersonas, estado, idCliente';
 
-const findAll = () => {
-  return reservas;
-};
+function toReserva(row) {
+  return row ? new Reserva(row.id, row.fecha, row.hora, row.cantidadPersonas, row.estado, row.idCliente) : null;
+}
 
-const findById = (id) => {
-  return reservas.find((reserva) => reserva.id === Number(id)) || null;
-};
+function normalizeId(id) {
+  const number = Number(id);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
 
-const create = ({ fecha, hora, cantidadPersonas, estado, idCliente }) => {
-  const nuevaReserva = new Reserva(nextId++, fecha, hora, cantidadPersonas, estado, idCliente);
-  reservas.push(nuevaReserva);
-  return nuevaReserva;
-};
+// La conexión puede reemplazarse en las pruebas sin abrir la base de desarrollo.
+export function createReservaRepository(getConnection = getDatabase) {
+  const findAll = () => getConnection()
+    .prepare(`SELECT ${columns} FROM reservas ORDER BY id`)
+    .all()
+    .map(toReserva);
 
-const update = (id, datosActualizados) => {
-  const reserva = findById(id);
-  if (!reserva) return null;
+  const findById = (id) => {
+    const number = normalizeId(id);
+    if (number === null) return null;
+    return toReserva(getConnection().prepare(`SELECT ${columns} FROM reservas WHERE id = ?`).get(number));
+  };
 
-  Object.assign(reserva, datosActualizados);
-  return reserva;
-};
+  const create = ({ fecha, hora, cantidadPersonas, estado = 'pendiente', idCliente }) => {
+    const row = getConnection().prepare(`
+      INSERT INTO reservas (fecha, hora, cantidadPersonas, estado, idCliente)
+      VALUES (?, ?, ?, ?, ?) RETURNING ${columns}
+    `).get(fecha, hora, cantidadPersonas, estado, idCliente);
+    return toReserva(row);
+  };
 
-const remove = (id) => {
-  const reserva = findById(id);
-  if (!reserva) return null;
+  const update = (id, datosActualizados) => {
+    const current = findById(id);
+    if (!current) return null;
+    const { fecha, hora, cantidadPersonas, estado, idCliente } = { ...current, ...datosActualizados };
+    const row = getConnection().prepare(`
+      UPDATE reservas SET fecha = ?, hora = ?, cantidadPersonas = ?, estado = ?, idCliente = ?
+      WHERE id = ? RETURNING ${columns}
+    `).get(fecha, hora, cantidadPersonas, estado, idCliente, current.id);
+    return toReserva(row);
+  };
 
-  reservas = reservas.filter((r) => r.id !== Number(id));
-  return reserva;
-};
+  const remove = (id) => {
+    const number = normalizeId(id);
+    if (number === null) return null;
+    return toReserva(getConnection().prepare(`DELETE FROM reservas WHERE id = ? RETURNING ${columns}`).get(number));
+  };
 
-export default { findAll, findById, create, update, remove };
+  return { findAll, findById, create, update, remove };
+}
+
+export default createReservaRepository();

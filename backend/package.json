@@ -4,9 +4,12 @@
   "description": "Backend para el sistema de gestión de Urbano Cocina Americana",
   "type": "module",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=24.14.0"
+  },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "test": "node --test"
   },
   "dependencies": {
