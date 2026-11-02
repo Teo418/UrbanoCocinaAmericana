@@ -74,6 +74,7 @@
   border-radius: 0;
   color: var(--color-text);
   background: var(--color-background);
+  scroll-margin-block-start: calc(var(--header-offset) + 3rem);
 }
 
 .field input::placeholder {
@@ -246,6 +247,7 @@
 
 .row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -254,7 +256,7 @@
   padding: 0.2rem 0.6rem;
   background: var(--color-surface-raised);
   font-size: 0.875rem;
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 .status--confirmada {
@@ -339,7 +341,7 @@
     font-size: 3rem;
   }
 
-  .form-grid, .filters--reservations {
+  .form-grid, .filters--reservations, .reservation-details {
     grid-template-columns: minmax(0, 1fr);
   }
 

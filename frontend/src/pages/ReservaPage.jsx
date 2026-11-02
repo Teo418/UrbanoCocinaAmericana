@@ -32,9 +32,13 @@ export default function ReservaPage({ id }) {
   const saving = useRef(false);
   const { notify } = useNotifications();
   const successHeading = useRef(null);
+  const formPanel = useRef(null);
+  const previousSaved = useRef(false);
 
   useEffect(() => {
     if (saved) successHeading.current?.focus();
+    else if (previousSaved.current) formPanel.current?.querySelector('input')?.focus();
+    previousSaved.current = !!saved;
   }, [saved]);
 
   async function save(values) {
@@ -69,7 +73,7 @@ export default function ReservaPage({ id }) {
           <p>¿Ya tenés una reserva?</p>
           <a className="text-link" href="#/reservas">Consultar reservas <Icon name="arrow" /></a>
         </aside>
-        <section className="form-panel" aria-label={id ? 'Editar reserva' : 'Nueva reserva'}>
+        <section ref={formPanel} className="form-panel" aria-label={id ? 'Editar reserva' : 'Nueva reserva'}>
           {saved ? (
             <div className="reservation-success">
               <Icon name="check" size={36} />

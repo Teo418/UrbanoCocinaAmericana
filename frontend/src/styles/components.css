@@ -1,5 +1,7 @@
 .button {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   min-height: 48px;
   align-items: center;
   justify-content: center;
@@ -132,8 +134,32 @@
   background: var(--color-backdrop);
 }
 
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
 .dialog__body {
+  min-height: 0;
+  overflow-y: auto;
   padding: 2rem;
+}
+
+.dialog > .notifications {
+  position: static;
+  width: auto;
+  max-height: 35dvh;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 0 2rem 2rem;
+}
+
+.dialog > .notifications:empty {
+  display: none;
+}
+
+.dialog .toast {
+  box-shadow: none;
 }
 
 .dialog__heading {
@@ -222,6 +248,10 @@
     padding: 1.25rem;
   }
 
+  .dialog > .notifications {
+    padding: 0 1.25rem 1.25rem;
+  }
+
   .dialog__actions .button {
     gap: 0.5rem;
     padding-inline: 0.75rem;
@@ -229,5 +259,19 @@
 
   .dialog__actions {
     flex-wrap: wrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .button, .icon-button, .gallery-photo {
+    border: 1px solid ButtonText;
+  }
+
+  .dialog, .toast {
+    border: 1px solid CanvasText;
+  }
+
+  :focus-visible {
+    outline-color: Highlight;
   }
 }

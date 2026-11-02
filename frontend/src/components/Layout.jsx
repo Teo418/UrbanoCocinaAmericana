@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Brand from './Brand.jsx';
 import Button from './Button.jsx';
 import Dialog from './Dialog.jsx';
@@ -8,11 +8,38 @@ import { galleryPhotos } from '../utils/media.js';
 
 const links = [['/', 'Inicio'], ['/menu', 'Menú'], ['/nosotros', 'Sobre nosotros'], ['/galeria', 'Galería']];
 
+function focusContent(route = '/') {
+  const section = route === '/nosotros' ? 'nosotros' : route === '/galeria' ? 'galeria' : null;
+  const target = document.getElementById(section || 'contenido');
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView?.({ block: 'start' });
+}
+
 export default function Layout({ children, route }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const menuButton = useRef(null);
+  const header = useRef(null);
   const previousRoute = useRef(route);
+
+  useLayoutEffect(() => {
+    const element = header.current;
+    const rootStyle = document.documentElement.style;
+    const previousOffset = rootStyle.getPropertyValue('--header-offset');
+    const updateOffset = () => {
+      rootStyle.setProperty('--header-offset', `${Math.ceil(element.getBoundingClientRect().height) + 8}px`);
+    };
+    updateOffset();
+    const observer = window.ResizeObserver ? new ResizeObserver(updateOffset) : null;
+    observer?.observe(element);
+    window.addEventListener('resize', updateOffset);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateOffset);
+      if (previousOffset) rootStyle.setProperty('--header-offset', previousOffset);
+      else rootStyle.removeProperty('--header-offset');
+    };
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -20,9 +47,7 @@ export default function Layout({ children, route }) {
 
     const section = route === '/nosotros' ? 'nosotros' : route === '/galeria' ? 'galeria' : null;
     if (section || previousRoute.current !== route) {
-      const target = document.getElementById(section || 'contenido');
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView?.({ block: 'start' });
+      focusContent(route);
     }
     previousRoute.current = route;
     const pageTitle = links.find(([path]) => path === route)?.[1]
@@ -41,9 +66,9 @@ export default function Layout({ children, route }) {
     <>
       <a href="#contenido" className="skip-link" onClick={(event) => {
         event.preventDefault();
-        document.getElementById('contenido')?.focus();
+        focusContent();
       }}>Saltar al contenido</a>
-      <header className="header" onKeyDown={closeMenuOnEscape}>
+      <header ref={header} className="header" onKeyDown={closeMenuOnEscape}>
         <div className="header__inner container">
           <Brand />
           <button ref={menuButton} type="button" className="icon-button nav-toggle"
@@ -54,7 +79,13 @@ export default function Layout({ children, route }) {
           <nav id="main-nav" className={`nav ${menuOpen ? 'nav--open' : ''}`} aria-label="Navegación principal">
             {links.map(([path, text]) => (
               <a key={path} href={`#${path}`} aria-current={route === path ? 'page' : undefined}
-                onClick={() => setMenuOpen(false)}>{text}</a>
+                onClick={(event) => {
+                  setMenuOpen(false);
+                  if (route === path) {
+                    event.preventDefault();
+                    focusContent(route);
+                  }
+                }}>{text}</a>
             ))}
           </nav>
           <div className="header__actions">

@@ -172,3 +172,13 @@ personales reales.
 Pruebas de regresión: `npm test` desde `frontend/` y desde `backend/`.
 La suite del frontend incluye el flujo de reservas con respuestas HTTP
 simuladas; el backend prueba validaciones y operaciones sin dependencias extra.
+
+## Accesibilidad y verificación del frontend
+
+La fase 6 completa la revisión de teclado, foco, diálogos, notificaciones,
+texto ampliado y errores de conexión. El encabezado mide su altura para no
+ocultar el contenido enfocado; volver a elegir una sección y solicitar otra
+reserva también ubican el foco en su destino.
+
+Los escenarios comprobados, sus límites y los pasos para repetirlos están
+en [la guía de verificación](frontend/src/test/VERIFICACION.md).

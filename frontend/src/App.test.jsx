@@ -71,6 +71,24 @@ describe('Portada y navegación', () => {
     expect(window.location.hash).toBe('#/');
   });
 
+  it.each([['/', 'Inicio', 'main'], ['/galeria', 'Galería', 'region'], ['/nosotros', 'Sobre nosotros', 'region']])(
+    'enfoca el contenido al volver a elegir la ruta actual %s',
+    (path, name, role) => {
+      navigate(path);
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir navegación' }));
+      const link = within(screen.getByRole('navigation')).getByRole('link', { name });
+      link.focus();
+      fireEvent.click(link);
+
+      const target = role === 'main' ? screen.getByRole('main')
+        : screen.getByRole('region', { name: path === '/galeria' ? 'El lugar' : '¿Quiénes somos?' });
+      expect(target).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Abrir navegación' })).toHaveAttribute('aria-expanded', 'false');
+      expect(window.location.hash).toBe(`#${path}`);
+    },
+  );
+
   it('abre el formulario de reserva sin necesitar consultas previas a la API', async () => {
     render(<App />);
     fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /Reservar mesa/ }));

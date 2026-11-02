@@ -82,7 +82,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     fill();
     submit();
     const heading = await screen.findByRole('heading', { name: 'Solicitud recibida.' });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText('Pendiente')).toBeVisible();
     expect(screen.getByText('#1')).toBeVisible();
     expect(screen.getByText(/El local todavía debe confirmar/)).toBeVisible();
@@ -91,6 +91,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar otra reserva' }));
     expect(screen.getByRole('form')).toBeVisible();
     expect(screen.getByLabelText(/^Número de cliente/)).toHaveValue(null);
+    expect(screen.getByLabelText(/^Fecha/)).toHaveFocus();
     expect(requests('POST')).toHaveLength(1);
   });
 
@@ -153,7 +154,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
   it('muestra un 404 recuperable y notificado al editar una reserva inexistente', async () => {
     start('/reservas/999/editar');
     expect(await screen.findByText('Esta reserva ya no existe')).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent('La reserva no existe.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('La reserva no existe.');
     expect(screen.getByRole('button', { name: /Volver a intentar/ })).toBeEnabled();
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
   });
@@ -175,7 +176,7 @@ describe('Consulta y eliminación de reservas', () => {
     fetch.mockRejectedValue(new TypeError('offline'));
     start('/reservas');
     expect(await screen.findByText('No pudimos cargar las reservas')).toBeVisible();
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
     expect(screen.getByRole('alert')).toHaveTextContent('No pudimos conectar');
     fetch.mockImplementation(fakeApi);
     fireEvent.click(screen.getByRole('button', { name: /Volver a intentar/ }));

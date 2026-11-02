@@ -1,0 +1,100 @@
+# Fase 6: accesibilidad e integración del frontend
+
+## Alcance
+
+Se revisaron la portada, las secciones Sobre nosotros y Galería, la carta
+pendiente y el flujo completo de reservas. La identidad del boceto y sus
+justificaciones se conserva: Bebas Neue, Inter y la paleta carbón, naranja
+y amarillo. La advertencia del detector sobre el uso de Inter no se aplica
+como cambio de fuente, porque está indicada en el documento de diseño.
+
+## Correcciones
+
+- Elegir nuevamente la sección actual cierra el menú y lleva el foco al
+  contenido, incluso cuando el hash no cambia.
+- El enlace para saltar al contenido también desplaza la vista hacia él.
+- Solicitar otra reserva lleva el foco al primer campo del nuevo formulario.
+- El encabezado permite distribuir sus elementos en varias líneas y limita
+  su altura en pantallas bajas. Su altura real determina el espacio necesario
+  para enfocar contenido sin ocultarlo detrás del encabezado.
+- La distribución de botones, marca, footer, estados y acciones se adapta a
+  texto ampliado. Los detalles de una reserva usan una columna en móvil.
+- Los controles del formulario dejan espacio al desplazarse para mostrar su
+  etiqueta y su indicador de foco.
+- Las notificaciones de un modal tienen una zona propia, con desplazamiento
+  si hace falta, y no se superponen a los botones de confirmación.
+- En colores forzados, botones, diálogos y notificaciones conservan bordes
+  visibles y el foco usa el color de resaltado del sistema.
+- Los tests esperan la aparición asíncrona de la notificación del 404 y de
+  errores de consulta, en lugar de asumir que aparece junto al texto de error.
+
+## Pruebas automatizadas
+
+Desde `frontend/`:
+
+```bash
+npm test
+npm run build
+```
+
+Las pruebas cubren navegación y foco de ruta, labels y descripciones de
+errores, bloqueo de envíos duplicados, confirmación y errores al eliminar,
+carga, vacíos, filtros, detalle, creación y edición. Las consultas usan
+respuestas HTTP simuladas con el mismo formato que la API.
+
+Las regresiones de accesibilidad agregadas comprueban:
+
+- foco al volver a elegir Inicio, Sobre nosotros o Galería;
+- foco al empezar otra solicitud de reserva;
+- notificaciones exitosas con `role="status"` y errores con `role="alert"`;
+- permanencia de errores hasta cerrarlos;
+- pausa del tiempo de lectura por puntero, foco y pestaña oculta;
+- notificaciones dentro del diálogo y su conservación al cerrarlo;
+- restauración del desplazamiento al cerrar o desmontar un diálogo.
+
+JSDOM no implementa la capa modal nativa. Las pruebas de componentes usan
+la adaptación de `setup.js`; el aislamiento y la restauración reales del
+foco se comprobaron aparte en Chromium.
+
+## Revisión en navegador
+
+Se ejecutó Chromium con una API Express temporal y datos de prueba en memoria.
+Las reservas de esa sesión se eliminaron al terminar. Se comprobó:
+
+| Escenario | Resultado observado |
+| --- | --- |
+| Crear, consultar, editar y eliminar con la API real | Recorrido completo correcto |
+| Anchos de 320, 390, 768 y 1440 px | Sin desbordamiento horizontal de la página |
+| Tamaño base de texto ampliado de 16 a 32 px en esos anchos | Sin desbordamiento en portada, formulario, gestión y carta |
+| Tab y Enter desde el inicio | El enlace de salto es accesible y enfoca el contenido |
+| Atrás y adelante del navegador | Cambian la pantalla y enfocan su contenido |
+| Formulario incompleto | Foco en el primer error y descripción asociada al campo |
+| Conexión fallida al consultar y posterior reintento | Error visible y recuperación del listado |
+| Eliminación fallida | Conserva el registro y muestra el error dentro del diálogo |
+| Tab y Escape en los diálogos | El foco permanece en el modal y vuelve al botón de apertura al cerrar |
+| Móvil con toque sintetizado | Funcionan las acciones del formulario y la apertura del diálogo |
+| Movimiento reducido emulado | El contenido y los estados siguen disponibles sin animación |
+| Colores forzados emulados | Controles y foco siguen presentes |
+| Árbol de accesibilidad de Chromium | Se conservan la tabla y los encabezados, también en móvil |
+| Colores de texto y superficies del tema | Los ocho pares comprobados superan 4,5:1; el mínimo es 4,81:1 |
+
+Esto documenta los casos revisados; no constituye una certificación de WCAG.
+No se probó con un lector de pantalla real, dispositivos físicos, Firefox
+ni Safari. El toque, los colores forzados y el movimiento reducido se
+comprobaron mediante emulación en Chromium.
+
+## Cómo repetir la revisión manual
+
+1. Iniciá backend y frontend como indica el README del repositorio.
+2. Desde la portada, usá Tab y Enter para saltar al contenido y navegar. En
+   móvil, abrí el menú y elegí dos veces la misma sección.
+3. Abrí `#/reservar`, enviá el formulario incompleto y verificá el foco,
+   las etiquetas y las descripciones de error. Completalo y enviá una reserva.
+   Elegí «Solicitar otra reserva» y comprobá el foco en Fecha.
+4. En `#/reservas`, filtrá, abrí el detalle, cerralo con Escape y editá la
+   reserva. Abrí Eliminar, cancelá y luego repetí confirmando la eliminación.
+5. Para comprobar una conexión fallida, detené el backend y presioná
+   Actualizar. Volvé a iniciarlo y elegí Volver a intentar. Las reservas
+   anteriores se pierden porque el almacenamiento todavía está en memoria.
+6. Repetí en escritorio y móvil, ampliá el texto al 200% y activá las
+   preferencias de movimiento reducido y colores forzados del navegador.
