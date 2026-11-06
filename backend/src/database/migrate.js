@@ -1,16 +1,24 @@
 import { readFileSync } from 'node:fs';
 
 const migrations = [
-  { version: 1, file: new URL('./migrations/001-create-reservas.sql', import.meta.url) },
+  {
+    version: 1,
+    file: new URL('./migrations/001-create-reservas.sql', import.meta.url),
+  },
+  { version: 2, file: new URL('./migrations/002-site.sql', import.meta.url) },
 ];
 
 export function migrate(database) {
   database.exec('BEGIN IMMEDIATE;');
   try {
-    const { user_version: currentVersion } = database.prepare('PRAGMA user_version').get();
+    const { user_version: currentVersion } = database
+      .prepare('PRAGMA user_version')
+      .get();
     const latestVersion = migrations.at(-1).version;
     if (currentVersion > latestVersion) {
-      throw new Error(`La base de datos usa la versión ${currentVersion}; este backend admite hasta la ${latestVersion}.`);
+      throw new Error(
+        `La base de datos usa la versión ${currentVersion}; este backend admite hasta la ${latestVersion}.`,
+      );
     }
 
     for (const migration of migrations) {

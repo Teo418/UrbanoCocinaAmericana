@@ -99,3 +99,33 @@ comprobaron mediante emulación en Chromium.
    deben conservarse si se usa el mismo archivo SQLite en ambos arranques.
 6. Repetí en escritorio y móvil, ampliá el texto al 200% y activá las
    preferencias de movimiento reducido y colores forzados del navegador.
+
+## Ampliación: cuentas, carta, pedidos y moderación
+
+La versión actual reemplaza los avisos de funciones pendientes por flujos con API.
+La revisión anterior describe la versión de reservas sin cuentas; el número de
+cliente ahora se toma de la sesión. Para repetir los recorridos actuales:
+
+1. Crear administrador con `npm run admin:create` y cargar opcionalmente la demo.
+2. Registrar dos clientes. Verificar que cada uno ve solamente sus reservas,
+   pedidos y fotos, y que no puede abrir administración.
+3. Desde administración crear categoría y producto, marcarlo destacado y cargar
+   una imagen. Consultar carta y portada; comprobar precios en pesos.
+4. Agregar productos al carrito. Recargar y comprobar conservación. Confirmar
+   retiro; configurar delivery, probar dirección y costo; revisar el detalle.
+5. Cambiar un precio antes de confirmar otro carrito. Debe pedir actualización
+   y una nueva confirmación. Cancelar pendientes y verificar estados finales.
+6. Solicitar una reserva, confirmarla desde administración y editarla como
+   cliente: debe volver a pendiente. Probar cancelación y restricciones de fecha.
+7. Subir una foto como cliente y comprobar que no aparece públicamente hasta
+   aprobarla. Rechazar otra y probar eliminación con confirmación.
+8. Crear un evento borrador, publicarlo y cancelarlo. Comprobar la agenda pública.
+9. Reiniciar el backend: sesiones, registros e imágenes deben conservarse.
+10. Repetir con teclado, Escape, móvil y texto ampliado.
+
+En Chromium se ejecutó un recorrido con API real y una base temporal: registro,
+creación administrativa de categoría y producto, carrito, pedido, detalle,
+reserva y envío de foto. Se comprobó la portada a 320, 390, 768 y 1440 px sin
+desbordamiento horizontal. Las pruebas HTTP automatizadas cubren moderación,
+permisos y cambios de precio. No se repitió toda la matriz histórica de colores
+forzados, lector de pantalla, Safari o Firefox para las pantallas nuevas.

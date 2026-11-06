@@ -1,0 +1,87 @@
+.account-links {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-block: 0.75rem;
+  align-items: center;
+  border-bottom: 1px solid var(--color-surface-raised);
+}
+.account-links button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.compact-form {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin-block: 1.5rem;
+}
+.data-card {
+  padding: 1.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-raised);
+  border-radius: 12px;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.data-card h2,
+.data-card h3 {
+  margin-bottom: 1rem;
+}
+.data-card img {
+  max-height: 18rem;
+  object-fit: contain;
+}
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+.admin-section {
+  padding-block: 2rem;
+  border-bottom: 1px solid var(--color-surface-raised);
+}
+.admin-section h2 {
+  margin-bottom: 1.5rem;
+}
+.admin-list {
+  padding: 0;
+  list-style: none;
+}
+.admin-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--color-surface-raised);
+}
+.admin-list li > span {
+  flex: 1 1 12rem;
+}
+.product-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 1.5rem;
+  margin-block: 2rem;
+}
+.product {
+  padding: 1rem;
+  border: 1px solid var(--color-surface-raised);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.product img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+.product .button {
+  margin-top: auto;
+}

@@ -1,9 +1,18 @@
+import { useSession } from '../components/Session.jsx';
+import { updateReserva } from '../services/reservasService.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteReserva, getReserva, getReservas } from '../services/reservasService.js';
+import {
+  deleteReserva,
+  getReserva,
+  getReservas,
+} from '../services/reservasService.js';
 import { useAsyncResource } from '../utils/useAsyncResource.js';
 import { formatDate, formatTime } from '../utils/dates.js';
 import { reservaStates } from '../utils/content.js';
-import { useErrorNotification, useNotifications } from '../components/Notifications.jsx';
+import {
+  useErrorNotification,
+  useNotifications,
+} from '../components/Notifications.jsx';
 import ReservaDetails from '../components/ReservaDetails.jsx';
 import ReservasTable from '../components/ReservasTable.jsx';
 import ResourceState from '../components/ResourceState.jsx';
@@ -14,13 +23,19 @@ import Icon from '../components/Icon.jsx';
 
 function DetailContent({ id }) {
   const loader = useCallback((options) => getReserva(id, options), [id]);
+  const { user } = useSession();
+  const admin = user.rol === 'admin';
   const { data, loading, error, reload } = useAsyncResource(loader);
   useErrorNotification(error);
 
   if (loading) return <ResourceState loading compact />;
   if (error) {
     return (
-      <ResourceState compact title="No pudimos consultar esta reserva" onRetry={reload}>
+      <ResourceState
+        compact
+        title="No pudimos consultar esta reserva"
+        onRetry={reload}
+      >
         {error.message}
       </ResourceState>
     );
@@ -29,12 +44,16 @@ function DetailContent({ id }) {
   return (
     <>
       <ReservaDetails reserva={data} />
-      <a className="button button--secondary" href={`#/reservas/${id}/editar`}>Editar reserva <Icon name="edit" /></a>
+      <a className="button button--secondary" href={`#/reservas/${id}/editar`}>
+        Editar reserva <Icon name="edit" />
+      </a>
     </>
   );
 }
 
 export default function ReservasPage() {
+  const { user } = useSession();
+  const admin = user.rol === 'admin';
   const { data, loading, error, reload } = useAsyncResource(getReservas);
   useErrorNotification(error);
   const { notify } = useNotifications();
@@ -56,9 +75,17 @@ export default function ReservasPage() {
   const rows = useMemo(() => {
     const query = search.trim().replace(/^#/, '');
     return (data || [])
-      .filter((item) => (!date || item.fecha === date) && (!status || item.estado === status)
-        && (!query || String(item.id) === query || String(item.idCliente) === query))
-      .sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
+      .filter(
+        (item) =>
+          (!date || item.fecha === date) &&
+          (!status || item.estado === status) &&
+          (!query ||
+            String(item.id) === query ||
+            String(item.idCliente) === query),
+      )
+      .sort((a, b) =>
+        `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`),
+      );
   }, [data, date, status, search]);
   const hasFilters = !!(search || date || status);
 
@@ -73,8 +100,11 @@ export default function ReservasPage() {
     deletingRef.current = true;
     setDeleting(true);
     try {
-      await deleteReserva(toDelete.id);
-      notify(`La reserva #${toDelete.id} se eliminó correctamente.`);
+      if (admin) await deleteReserva(toDelete.id);
+      else await updateReserva(toDelete.id, { estado: 'cancelada' });
+      notify(
+        `La reserva #${toDelete.id} ${admin ? 'se eliminó' : 'se canceló'} correctamente.`,
+      );
       focusAfterDelete.current = true;
       setToDelete(null);
       reload();
@@ -90,7 +120,11 @@ export default function ReservasPage() {
   if (loading) {
     results = <ResourceState loading />;
   } else if (error) {
-    results = <ResourceState title="No pudimos cargar las reservas" onRetry={reload}>{error.message}</ResourceState>;
+    results = (
+      <ResourceState title="No pudimos cargar las reservas" onRetry={reload}>
+        {error.message}
+      </ResourceState>
+    );
   } else if (!data.length) {
     results = (
       <ResourceState title="Todavía no hay reservas" icon="calendar">
@@ -101,11 +135,23 @@ export default function ReservasPage() {
     results = (
       <>
         <div className="results-toolbar">
-          <p role="status">{rows.length} {rows.length === 1 ? 'reserva' : 'reservas'}{hasFilters ? ` de ${data.length}` : ''}</p>
-          {hasFilters && <Button variant="text" onClick={clearFilters}>Limpiar filtros</Button>}
+          <p role="status">
+            {rows.length} {rows.length === 1 ? 'reserva' : 'reservas'}
+            {hasFilters ? ` de ${data.length}` : ''}
+          </p>
+          {hasFilters && (
+            <Button variant="text" onClick={clearFilters}>
+              Limpiar filtros
+            </Button>
+          )}
         </div>
         {rows.length ? (
-          <ReservasTable reservas={rows} onDetail={setDetailId} onDelete={setToDelete} />
+          <ReservasTable
+            admin={admin}
+            reservas={rows}
+            onDetail={setDetailId}
+            onDelete={setToDelete}
+          />
         ) : (
           <ResourceState title="No hay reservas con esos filtros" icon="search">
             Probá otra fecha o limpiá los filtros.
@@ -117,39 +163,97 @@ export default function ReservasPage() {
 
   return (
     <div className="container page reservations-page">
-      <a className="back-link" href="#/">Volver al inicio</a>
+      <a className="back-link" href="#/">
+        Volver al inicio
+      </a>
       <div className="page-heading">
         <div>
-          <h1 ref={heading} tabIndex={-1}>Reservas.</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            Reservas.
+          </h1>
           <p>Consultá y organizá las próximas visitas.</p>
         </div>
-        <a className="button button--primary" href="#/reservar"><Icon name="plus" />Nueva reserva</a>
+        <a className="button button--primary" href="#/reservar">
+          <Icon name="plus" />
+          Nueva reserva
+        </a>
       </div>
       <div className="filters filters--reservations">
-        <Field label="Número de reserva o cliente" type="search" inputMode="numeric" placeholder="Ej. 12"
-          value={search} onChange={(event) => setSearch(event.target.value)} />
-        <Field label="Fecha" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        <Field label="Estado" value={status} onChange={(event) => setStatus(event.target.value)}>
+        <Field
+          label="Número de reserva o cliente"
+          type="search"
+          inputMode="numeric"
+          placeholder="Ej. 12"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <Field
+          label="Fecha"
+          type="date"
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
+        />
+        <Field
+          label="Estado"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
           <option value="">Todos los estados</option>
-          {reservaStates.map((state) => <option key={state.value} value={state.value}>{state.label}</option>)}
+          {reservaStates.map((state) => (
+            <option key={state.value} value={state.value}>
+              {state.label}
+            </option>
+          ))}
         </Field>
-        <Button variant="secondary" icon="refresh" busy={loading} onClick={reload}>Actualizar</Button>
+        <Button
+          variant="secondary"
+          icon="refresh"
+          busy={loading}
+          onClick={reload}
+        >
+          Actualizar
+        </Button>
       </div>
       {results}
-      <Dialog open={detailId !== null} onClose={() => setDetailId(null)} title="Detalle de la reserva">
+      <Dialog
+        open={detailId !== null}
+        onClose={() => setDetailId(null)}
+        title="Detalle de la reserva"
+      >
         {detailId !== null && <DetailContent id={detailId} />}
       </Dialog>
-      <Dialog open={!!toDelete} onClose={() => setToDelete(null)} title="¿Eliminar esta reserva?" busy={deleting}>
+      <Dialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        title={admin ? '¿Eliminar esta reserva?' : '¿Cancelar esta reserva?'}
+        busy={deleting}
+      >
         {toDelete && (
           <>
             <p>
-              Vas a eliminar la reserva <strong>#{toDelete.id}</strong> del {formatDate(toDelete.fecha)} a las {formatTime(toDelete.hora)}.
-              {' '}Esta acción no se puede deshacer.
+              Vas a {admin ? 'eliminar' : 'cancelar'} la reserva{' '}
+              <strong>#{toDelete.id}</strong> del {formatDate(toDelete.fecha)} a
+              las {formatTime(toDelete.hora)}. Esta acción no se puede deshacer.
             </p>
             <div className="dialog__actions">
-              <Button variant="secondary" disabled={deleting} onClick={() => setToDelete(null)}>Conservar reserva</Button>
-              <Button variant="danger" icon="trash" busy={deleting} onClick={remove}>
-                {deleting ? 'Eliminando…' : 'Eliminar reserva'}
+              <Button
+                variant="secondary"
+                disabled={deleting}
+                onClick={() => setToDelete(null)}
+              >
+                Conservar reserva
+              </Button>
+              <Button
+                variant="danger"
+                icon="trash"
+                busy={deleting}
+                onClick={remove}
+              >
+                {deleting
+                  ? 'Guardando…'
+                  : admin
+                    ? 'Eliminar reserva'
+                    : 'Cancelar reserva'}
               </Button>
             </div>
           </>

@@ -29,13 +29,19 @@ async function startApi(databasePath, directory) {
   });
   let stdout = '';
   let stderr = '';
-  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk;
+  });
   const timer = setTimeout(() => child.kill('SIGKILL'), 10000);
   let port;
   try {
     port = await new Promise((resolve, reject) => {
       child.once('error', reject);
-      child.once('exit', (code) => reject(new Error(`La API terminó antes de iniciar (${code}): ${stderr}`)));
+      child.once('exit', (code) =>
+        reject(
+          new Error(`La API terminó antes de iniciar (${code}): ${stderr}`),
+        ),
+      );
       child.stdout.on('data', (chunk) => {
         stdout += chunk;
         const match = stdout.match(/PORT:(\d+)/);
@@ -67,39 +73,72 @@ it('mantiene el contrato HTTP y los cambios después de reiniciar la API con el 
   const directory = mkdtempSync(join(tmpdir(), 'urbano-api-persistence-'));
   const databasePath = join(directory, 'datos', 'reservas.sqlite');
   let api;
-  const request = (path = '', options = {}) => fetch(`${api.url}${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json' },
-    ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
-  });
+  let cookie = '';
+  const request = (path = '', options = {}) =>
+    fetch(`${api.url}${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
+    });
 
   try {
     api = await startApi(databasePath, directory);
+    const auth = await fetch(api.url.replace('/reservas', '/auth/registro'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: 'Prueba',
+        email: 'prueba@example.test',
+        telefono: '123',
+        password: 'testpassword',
+      }),
+    });
+    cookie = auth.headers.get('set-cookie').split(';')[0];
     const initial = await request();
     assert.equal(initial.status, 200);
     assert.deepEqual(await initial.json(), { success: true, data: [] });
-    const values = { fecha: '2099-12-20', hora: '21:30', cantidadPersonas: 3, idCliente: 12 };
+    const values = {
+      fecha: '2099-12-20',
+      hora: '21:30',
+      cantidadPersonas: 3,
+      idCliente: 1,
+    };
     const response = await request('', { method: 'POST', body: values });
     assert.equal(response.status, 201);
     const created = await response.json();
-    assert.deepEqual(created, { success: true, data: { id: created.data.id, ...values, estado: 'pendiente' } });
+    assert.deepEqual(created, {
+      success: true,
+      data: { id: created.data.id, ...values, estado: 'pendiente' },
+    });
     const { id } = created.data;
 
     await api.stop();
     api = await startApi(databasePath, directory);
     assert.deepEqual(await (await request(`/${id}`)).json(), created);
-    const invalid = await request(`/${id}`, { method: 'PUT', body: { id: 999 } });
+    const invalid = await request(`/${id}`, {
+      method: 'PUT',
+      body: { id: 999 },
+    });
     assert.equal(invalid.status, 400);
     assert.equal((await invalid.json()).success, false);
-    const update = await request(`/${id}`, { method: 'PUT', body: { estado: 'confirmada', cantidadPersonas: 5 } });
+    const update = await request(`/${id}`, {
+      method: 'PUT',
+      body: { fecha: values.fecha, hora: values.hora, cantidadPersonas: 5 },
+    });
     assert.equal(update.status, 200);
     const updated = await update.json();
-    assert.equal(updated.data.estado, 'confirmada');
+    assert.equal(updated.data.estado, 'pendiente');
     assert.equal(updated.data.cantidadPersonas, 5);
 
     await api.stop();
     api = await startApi(databasePath, directory);
     assert.deepEqual(await (await request(`/${id}`)).json(), updated);
+    await api.stop();
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(databasePath);
+    db.exec("UPDATE usuarios SET rol='admin'");
+    db.close();
+    api = await startApi(databasePath, directory);
     const removed = await request(`/${id}`, { method: 'DELETE' });
     assert.equal(removed.status, 200);
     assert.deepEqual(await removed.json(), { success: true, data: null });
@@ -107,8 +146,13 @@ it('mantiene el contrato HTTP y los cambios después de reiniciar la API con el 
     await api.stop();
     api = await startApi(databasePath, directory);
     assert.equal((await request(`/${id}`)).status, 404);
-    assert.deepEqual(await (await request()).json(), { success: true, data: [] });
-    const next = await (await request('', { method: 'POST', body: values })).json();
+    assert.deepEqual(await (await request()).json(), {
+      success: true,
+      data: [],
+    });
+    const next = await (
+      await request('', { method: 'POST', body: values })
+    ).json();
     assert.ok(next.data.id > id);
   } finally {
     await api?.stop();

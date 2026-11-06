@@ -1,226 +1,94 @@
-
 # Urbano Cocina Americana
 
-Proyecto web con backend en Node.js/Express y frontend en React en desarrollo.
+Sitio React con API Express y persistencia SQLite. Conserva el boceto y la identidad visual del documento `Justificaciones de Diseño (1).docx`: carbón, naranja y amarillo, títulos Bebas Neue y textos Inter.
 
-## Estructura
+## Preparación
 
-```text
-backend/       API de reservas en Express y persistencia SQLite
-frontend/      Aplicación React con Vite
-frontend/src/  Código de la aplicación y pruebas
-```
+Requiere Node.js 24.14 o superior. Instalá las dependencias con `npm ci` tanto en `backend/` como en `frontend/`.
 
-Las dependencias se instalan con npm dentro de cada proyecto. Las carpetas
-`node_modules/` están excluidas de Git; los archivos `package.json` y
-`package-lock.json` de cada proyecto se conservan para poder reinstalarlas.
-
-## Requisitos
-
-- Node.js 24.14 o superior y npm instalados.
-
-## Ejecutar el backend en local
-
-1. Abrí una terminal en `backend/` e instalá las dependencias:
-
-   ```bash
-   cd backend
-   npm ci
-   ```
-2. Iniciá el backend en modo desarrollo:
-
-   ```bash
-   npm run dev
-   ```
-
-   El servidor queda disponible en `http://localhost:3001`.
-
-Para detener el servidor, usá `Ctrl+C` en su terminal.
-
-La API expone el CRUD de reservas en `/api/reservas`. Las reservas se guardan
-en SQLite y se conservan al detener y volver a iniciar el servidor.
-
-## Base de datos SQLite
-
-El backend usa el módulo `node:sqlite` incluido en Node.js 24.14, sin instalar
-un servidor de base de datos ni agregar dependencias de npm. Al arrancar,
-crea automáticamente `backend/data/urbano.sqlite` y aplica las migraciones
-SQL de `backend/src/database/migrations/`. Las migraciones ya aplicadas no
-se repiten ni borran reservas.
-
-La primera base se crea vacía. Los registros que sólo existían en el arreglo
-en memoria de las fases anteriores no se recuperan automáticamente.
-
-Para usar otro archivo, copiá `backend/.env.example` a `backend/.env` y
-modificá `DATABASE_PATH`. Los comandos `npm start` y `npm run dev` cargan ese
-archivo si existe. Las rutas relativas se interpretan desde `backend/`,
-independientemente del directorio desde el que se ejecuta Node; también se
-admiten rutas absolutas. Las variables definidas en la terminal tienen
-prioridad sobre `.env`.
-
-La conexión usa consultas parametrizadas y la tabla agrega restricciones
-para fechas, horas, estados y enteros positivos. Los IDs se generan en SQLite
-y no se reutilizan al eliminar la última reserva o reiniciar el servidor.
-El formato JSON y las rutas de la API se mantienen, por lo que React usa los
-mismos servicios.
-
-El archivo de base de datos y sus archivos auxiliares están excluidos de Git;
-las migraciones sí se versionan. Para hacer una copia simple, detené el backend
-y copiá el archivo indicado por `DATABASE_PATH`. Al cerrar normalmente el
-servidor se cierra también la conexión. No elimines la base para actualizar
-el código.
-
-En Node 24.14 puede aparecer `ExperimentalWarning` al importar SQLite; es
-el aviso de esa versión del módulo y no impide ejecutar la aplicación.
-Referencia: [documentación de SQLite en Node 24.14](https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html).
-
-## Ejecutar el frontend en local
-
-En otra terminal, desde la raíz del repositorio:
+Desde `backend/`:
 
 ```bash
-cd frontend
-npm ci
+npm run admin:create
+npm run demo:seed
 npm run dev
 ```
 
-Abrí `http://localhost:5173`. Para detener Vite, usá `Ctrl+C`.
-El frontend puede arrancar sin el backend y muestra la portada basada en el
-boceto original. Incluye navegación, presentación, carta pendiente, galería
-ilustrativa y footer. La creación y gestión de reservas se conectan a la API;
-para guardar o consultar reservas también debe estar ejecutándose el backend.
+`admin:create` solicita nombre, email, teléfono y contraseña. No hay credenciales predeterminadas. La contraseña se solicita en terminal y no se imprime en los resultados; ejecutá el comando en una terminal privada. `demo:seed` es opcional: agrega productos y un evento ficticios identificados como demostración. Si ya existe la categoría Demostración, no modifica datos.
 
-## Comandos del frontend
+Desde `frontend/`, en otra terminal:
 
-Desde `frontend/`:
+```bash
+npm run dev
+```
 
-- `npm run dev`: inicia Vite en el puerto 5173.
-- `npm test`: ejecuta las pruebas con Vitest y React Testing Library.
-- `npm run test:watch`: vuelve a ejecutar las pruebas al modificar archivos.
-- `npm run build`: genera la versión de producción en `frontend/dist/`.
-- `npm run preview`: muestra la última compilación en `http://localhost:4173`.
+Abrí `http://localhost:5173`. La API escucha en el puerto 3001. Los puertos de Vite son fijos; detené los procesos con Ctrl+C.
 
-Los puertos son fijos: si están ocupados, Vite muestra un error en vez de
-elegir otro puerto automáticamente.
+Para reinstalar una copia anterior a las cuentas, detené el backend y ejecutá `npm run db:reset` desde `backend/`. Solicita escribir `REINICIAR`, guarda un respaldo SQLite y conserva las imágenes anteriores en una carpeta de respaldo antes de crear la base vacía. Después recreá el administrador y, si querés, cargá la demo. No se borra información al arrancar. Si actualizás sin reiniciar datos, las reservas anteriores a las cuentas permanecen visibles solo para administración.
 
-## Proxy de desarrollo
+## Funciones
 
-Vite reenvía las solicitudes `/api` al backend en `http://localhost:3001`,
-conservando la ruta. Por ejemplo, `/api/reservas` llega a
-`http://localhost:3001/api/reservas`.
+- **Público:** portada con destacados de la API, carta por categoría, galería con ampliación y teclado, y próximos eventos publicados.
+- **Cuenta:** registro con nombre, email, teléfono y contraseña, inicio y cierre de sesión. No incluye emails, recuperación de contraseña ni pagos online.
+- **Reservas:** cada cliente consulta, solicita, edita y cancela sus reservas futuras no canceladas. Una edición vuelve a pendiente. Administración puede confirmar, editar y eliminar con confirmación.
+- **Pedidos:** carrito conservado en el navegador, retiro o delivery con dirección y costo fijo, pago al recibir o retirar. Los estados son pendiente, completado y cancelado. El cliente cancela pendientes; administración completa o cancela pendientes. Los estados finales no se reabren.
+- **Fotos:** clientes autenticados suben JPG, PNG o WebP de hasta 5 MB y consultan su estado. Administración aprueba, rechaza o elimina con confirmación. Los archivos pendientes no son públicos.
+- **Administración:** gestión de categorías, productos, imágenes, disponibilidad, destacados, eventos, fotos, reservas, pedidos e información del local.
 
-Para usar otro destino, copiá `frontend/.env.example` a `frontend/.env`,
-ajustá `API_PROXY_TARGET` y reiniciá Vite. También podés definir esa variable
-en la terminal antes de iniciar el frontend. Este proxy se utiliza durante
-el desarrollo; un despliegue de producción necesitará su propia configuración
-para conectar la API.
+Ingresá con el administrador y abrí **Administración**. Creá categorías antes que productos. Los precios se ingresan en pesos; la API y SQLite almacenan centavos enteros. Los productos no se eliminan físicamente: desmarcá Disponible para conservar los pedidos históricos. No se eliminan categorías con productos asociados.
 
-## Servicios y utilidades del frontend
+En **Información y delivery**, configurá dirección, horarios, contacto, costo y cobertura. El delivery permanece deshabilitado mientras falten costo o cobertura. La cobertura se informa al cliente; no se calculan distancias ni se valida geográficamente la dirección. Retiro siempre está disponible.
 
-Las peticiones HTTP se centralizan en `frontend/src/services/apiClient.js`.
-Este cliente extrae `data` de las respuestas `{ success, data }` y lanza un
-`ApiError` con `message` y `status` si una operación falla. Un fallo de
-conexión tiene estado `0`; las cancelaciones conservan su error `AbortError`.
+El backend calcula el total y guarda una copia de precios, nombres, dirección y costo de entrega en cada pedido. Si cambia un precio, la disponibilidad o el costo de delivery, la interfaz pide actualizar el carrito y confirmar nuevamente. Un fallo al guardar conserva el carrito.
 
-`reservasService.js` ofrece `getReservas`, `getReserva`, `createReserva`,
-`updateReserva` y `deleteReserva`. Todas aceptan como último argumento un
-objeto opcional `{ signal }` para cancelar una petición. No se realizan
-peticiones a productos, fotos o eventos: sus endpoints todavía no existen.
+## Organización y API
 
-Los servicios usan `VITE_API_URL`, cuyo valor predeterminado es `/api`.
-Podés definir una URL completa que incluya `/api`, por ejemplo
-`http://localhost:3001/api`. Una URL de otro origen requiere configurar
-CORS en el backend; durante el desarrollo se recomienda usar el proxy.
-Las variables `VITE_` son públicas y se incorporan al compilar el frontend.
+```text
+backend/src/    rutas, servicios, repositorios, migraciones y pruebas
+frontend/src/   assets, components, pages, services, utils, styles y pruebas
+```
 
-En `frontend/src/utils` se encuentran la validación de reservas, la
-conversión de campos numéricos al formato de la API, el formateo local de
-fechas, horas y precios en pesos argentinos, los datos informativos del
-boceto y los estados pendiente, confirmada y cancelada.
+El código de React permanece dentro de `frontend/src`. Las peticiones se centralizan en `services/apiClient.js`, `reservasService.js` y `siteService.js`. Los errores y éxitos utilizan el mismo sistema de notificaciones. Los formularios, consultas y diálogos contemplan espera, errores, reintentos y confirmaciones.
 
-El hook `useAsyncResource(loader, fallbackMessage)` devuelve
-`{ data, loading, error, reload }`. El `loader` recibe `{ signal }` y debe
-ser una función estable, como un servicio exportado o una función creada
-con `useCallback`. El hook cancela las consultas al desmontarse o cambiar
-de recurso e ignora resultados de cargas anteriores. Las pantallas son
-responsables de mostrar sus estados y notificaciones.
+La API usa `{ success: true, data }` y `{ success: false, message }`:
 
-Para las nuevas reservas se valida que la fecha no sea anterior a hoy.
-La edición permite fechas históricas; la cantidad de personas y el número
-de cliente deben ser enteros positivos. La validación de React no reemplaza
-la validación del backend.
+| Recurso | Operaciones |
+| --- | --- |
+| `/api/auth/registro`, `/api/auth/login`, `/api/auth/logout` | POST |
+| `/api/auth/me` | GET, sesión actual o null |
+| `/api/categorias` | GET público, POST administrativo; PUT/DELETE por ID |
+| `/api/productos` | GET público, POST administrativo; PUT por ID |
+| `/api/productos/:id/imagen` | POST administrativo multipart |
+| `/api/reservas` | GET/POST autenticados; GET/PUT por ID; DELETE administrativo |
+| `/api/pedidos` | GET/POST autenticados; GET/PUT por ID |
+| `/api/eventos` | GET público; POST, PUT/DELETE por ID administrativos |
+| `/api/fotos` | GET público, POST autenticado multipart; PUT/DELETE administrativos |
+| `/api/fotos?propias=1` | GET de fotos del cliente |
+| `/api/imagenes/:archivo` | GET, con permisos para fotos sin aprobar |
+| `/api/configuracion` | GET público, PUT administrativo |
 
-## Portada e identidad visual
+Los clientes no pueden elegir el propietario de sus operaciones enviando otro identificador. Las sesiones duran siete días, se almacenan mediante tokens hasheados en SQLite y cookies HTTP-only. Las contraseñas usan scrypt con sal aleatoria. Los permisos se verifican en la API; los roles no se asignan desde el registro público.
 
-La portada respeta el orden del boceto y la identidad de
-`Justificaciones de Diseño (1).docx`: carbón `#1A1A1A`, naranja `#E8571A`,
-amarillo neón `#F5E642`, títulos Bebas Neue y textos Inter. Las fuentes y
-las imágenes se alojan dentro de `frontend/src/assets`; sus fuentes y
-licencias están documentadas en el README de esa carpeta.
+## Configuración y persistencia
 
-La navegación usa rutas con hash: `#/`, `#/menu`, `#/nosotros` y `#/galeria`.
-Las dos últimas enfocan y desplazan la vista hacia la sección correspondiente.
-El encabezado conserva delivery y reserva visibles también en móvil.
+Copiá los archivos `.env.example` si necesitás cambiar valores.
 
-La galería muestra material ilustrativo, permite recorrerlo y ampliarlo con
-botones o flechas del teclado. Los diálogos se pueden cerrar con Escape.
-Las animaciones respetan la preferencia de movimiento reducido y su ausencia
-no oculta contenido.
+- `DATABASE_PATH`: archivo SQLite; predeterminado `backend/data/urbano.sqlite`. Las rutas relativas parten de `backend/`.
+- `UPLOAD_DIR`: directorio de imágenes; predeterminado `backend/data/uploads`. Para pruebas usá una ruta absoluta temporal.
+- `FRONTEND_ORIGIN`: origen adicional admitido para operaciones de escritura; predeterminado `http://localhost:5173`.
+- `API_PROXY_TARGET`: destino del proxy de Vite; predeterminado `http://localhost:3001`.
+- `VITE_API_URL`: base pública de la API; predeterminado `/api`.
 
-Mientras faltan sus funcionalidades, carta, delivery, eventos y carga de fotos
-ofrecen información clara sin realizar peticiones a endpoints inexistentes.
+Se recomienda el proxy de Vite y acceso por el mismo origen. No hay configuración CORS para despliegues separados. Este trabajo incluye ejecución local; no incluye hosting. En producción las cookies requieren HTTPS.
 
-Como todavía no hay productos publicados, el bloque de destacados muestra
-“La carta llega pronto” en lugar de tarjetas con nombres y precios inventados.
-El footer conserva tres columnas y utiliza la tercera para navegación, porque
-no hay teléfonos ni redes verificados. La marca tipográfica reemplaza el logo
-pendiente sin atribuirle un registro de marca.
+SQLite y las imágenes se conservan al reiniciar y se excluyen de Git. Las migraciones están versionadas. Para respaldar el sistema completo, detené el backend y copiá la base configurada y la carpeta de imágenes. No borres la base para actualizar código.
 
-## Reservas: flujo de prueba
+## Verificación
 
-1. Con ambos servidores iniciados, abrí `http://localhost:5173/#/reservar`.
-2. Elegí una fecha de hoy o posterior, una hora y una cantidad entera de
-   personas. Usá el número de cliente asignado por el local; para una prueba
-   local podés ingresar `1`, porque todavía no hay un recurso de clientes.
-3. Enviá la solicitud: se muestra su número y estado **pendiente**. Esto no
-   garantiza disponibilidad ni confirma automáticamente la mesa.
-4. En `#/reservas` podés consultar, filtrar por número de reserva o cliente,
-   fecha y estado, abrir el detalle, editar o eliminar con confirmación.
-5. La edición usa `#/reservas/:id/editar` y permite modificar los datos y
-   cambiar el estado a pendiente, confirmada o cancelada.
+En `backend/`: `npm test`.
 
-Los formularios conservan lo ingresado ante errores y bloquean envíos
-duplicados durante la espera. Las consultas muestran carga, estados vacíos y
-reintentos. Errores y operaciones exitosas usan las mismas notificaciones;
-los errores permanecen hasta cerrarlos. Los diálogos tienen cierre con Escape
-y mantienen las notificaciones accesibles dentro de la ventana modal. Mientras
-se elimina, no se puede cerrar el diálogo ni volver a enviar la operación.
+En `frontend/`: `npm test` y `npm run build`. `npm run test:watch` mantiene las pruebas activas; `npm run preview` sirve la compilación en el puerto 4173.
 
-La API valida también las altas y actualizaciones: fechas y horas reales,
-enteros positivos y estados admitidos. La actualización conserva campos no
-enviados, admite fechas históricas e impide cambiar el ID. Los campos ajenos
-al recurso no se guardan. El almacenamiento ahora es persistente en SQLite.
-La gestión sigue siendo una demostración académica sin autenticación; no
-publicar datos personales reales.
+Las pruebas HTTP usan bases y archivos temporales, comprueban permisos entre cuentas, precios históricos, entrega, cambios de estado, publicación de eventos, moderación de imágenes y persistencia entre procesos. No limpian la base de desarrollo.
 
-Pruebas de regresión: `npm test` desde `frontend/` y desde `backend/`.
-La suite del frontend incluye el flujo de reservas con respuestas HTTP
-simuladas. El backend prueba validaciones, restricciones de SQLite,
-migraciones y persistencia al cerrar/reabrir la base y reiniciar procesos
-HTTP. Las pruebas usan bases en memoria o archivos temporales aislados y no
-abren ni limpian la base de desarrollo.
-
-Para verificar la persistencia manualmente, creá una reserva desde React,
-detené el backend con `Ctrl+C`, iniciá el mismo backend otra vez y actualizá
-`#/reservas`. La reserva debe seguir allí. Repetí con una edición y con una
-eliminación; el archivo configurado debe ser el mismo en todos los arranques.
-
-## Accesibilidad y verificación del frontend
-
-La fase 6 completa la revisión de teclado, foco, diálogos, notificaciones,
-texto ampliado y errores de conexión. El encabezado mide su altura para no
-ocultar el contenido enfocado; volver a elegir una sección y solicitar otra
-reserva también ubican el foco en su destino.
-
-Los escenarios comprobados, sus límites y los pasos para repetirlos están
-en [la guía de verificación](frontend/src/test/VERIFICACION.md).
+Los recorridos y límites de la revisión visual se documentan en [la guía de verificación](frontend/src/test/VERIFICACION.md). Fuentes, licencias y material ilustrativo están documentados en `frontend/src/assets/README.md`.

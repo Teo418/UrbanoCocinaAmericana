@@ -1,5 +1,7 @@
-const CONNECTION_ERROR = 'No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.';
-const INVALID_RESPONSE = 'El servidor devolvió una respuesta inválida. Volvé a intentar.';
+const CONNECTION_ERROR =
+  'No pudimos conectar con el servidor. Revisá tu conexión y volvé a intentar.';
+const INVALID_RESPONSE =
+  'El servidor devolvió una respuesta inválida. Volvé a intentar.';
 
 export class ApiError extends Error {
   constructor(message, status = 0, options) {
@@ -14,17 +16,24 @@ function httpErrorMessage(status) {
 }
 
 export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
-  const baseUrl = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(/\/+$/, '');
+  const baseUrl = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(
+    /\/+$/,
+    '',
+  );
   const url = `${baseUrl}/${path.replace(/^\/+/, '')}`;
   const options = {
     method,
+    credentials: 'include',
     signal,
     headers: { Accept: 'application/json' },
   };
 
   if (body !== undefined) {
-    options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(body);
+    if (body instanceof FormData) options.body = body;
+    else {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
   }
 
   let response;
@@ -50,9 +59,10 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   }
 
   if (!response.ok || payload?.success === false) {
-    const message = typeof payload?.message === 'string' && payload.message.trim()
-      ? payload.message
-      : httpErrorMessage(response.status);
+    const message =
+      typeof payload?.message === 'string' && payload.message.trim()
+        ? payload.message
+        : httpErrorMessage(response.status);
     throw new ApiError(message, response.status);
   }
 
