@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   listProducts,
   listCategories,
-  listEvents,
   listPhotos,
   getConfig,
   saveResource,
@@ -20,27 +19,27 @@ import Field from '../components/Field.jsx';
 import Button from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
 const load = async (options) => {
-  const [products, categories, events, photos, config] = await Promise.all([
+  const [products, categories, photos, config] = await Promise.all([
     listProducts(options),
     listCategories(options),
-    listEvents(options),
     listPhotos(options),
     getConfig(options),
   ]);
-  return { products, categories, events, photos, config };
+  return { products, categories, photos, config };
 };
 export default function AdminPage() {
   const r = useAsyncResource(load),
     { notify } = useNotifications();
   useErrorNotification(r.error);
   const [busy, setBusy] = useState(false),
-    [deleting, setDeleting] = useState(null);
+    [deleting, setDeleting] = useState(null),
+    [tab, setTab] = useState('productos');
   async function moderate(p, state) {
     setBusy(true);
     try {
       await saveResource('fotos', { estado: state }, p.id);
       r.reload();
-      notify('Moderación guardada.');
+      notify('Foto actualizada.');
     } catch (e) {
       notify(e.message, 'error');
     } finally {
@@ -69,42 +68,75 @@ export default function AdminPage() {
     try {
       await saveResource('configuracion', b);
       r.reload();
-      notify('Configuración guardada.');
+      notify('Datos guardados.');
     } catch (e) {
       notify(e.message, 'error');
     } finally {
       setBusy(false);
     }
   }
-  if (r.loading) return <ResourceState loading />;
-  if (r.error)
+  // Al recargar después de guardar se conserva la pantalla y la pestaña.
+  const latest = useRef(null);
+  if (r.data) latest.current = r.data;
+  const d = latest.current;
+  if (r.error || !d)
     return (
-      <ResourceState
-        title="No pudimos cargar administración"
-        onRetry={r.reload}
-      >
-        {r.error.message}
-      </ResourceState>
+      <div className="container page">
+        <h1>Administración</h1>
+        {r.error ? (
+          <ResourceState
+            title="No pudimos cargar administración"
+            onRetry={r.reload}
+          >
+            {r.error.message}
+          </ResourceState>
+        ) : (
+          <ResourceState loading />
+        )}
+      </div>
     );
-  const d = r.data;
+  const pending = d.photos.filter((p) => p.estado === 'pendiente').length;
   return (
     <div className="container page">
       <h1>Administración</h1>
-      <nav className="form-actions" aria-label="Gestión del local">
-        <a href="#/reservas">Gestionar reservas</a>
-        <a href="#/pedidos">Gestionar pedidos</a>
+      <nav className="admin-links" aria-label="Gestión del local">
+        <a className="button button--primary" href="#/pedidos">
+          Ver pedidos
+        </a>
+        <a className="button button--primary" href="#/reservas">
+          Ver reservas
+        </a>
       </nav>
-      <AdminEditor
+      <div className="categories" role="group" aria-label="Qué querés editar">
+        {[
+          ['productos', 'Platos'],
+          ['categorias', 'Categorías'],
+          ['fotos', pending ? `Fotos (${pending} sin revisar)` : 'Fotos'],
+          ['local', 'Datos del local'],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'categorias' && <AdminEditor
         title="Categorías"
+        singular="categoría"
         resource="categorias"
         rows={d.categories}
         fields={[{ name: 'nombre', label: 'Nombre' }]}
         defaults={{ nombre: '' }}
         canDelete
         onSaved={r.reload}
-      />
-      <AdminEditor
-        title="Productos"
+      />}
+      {tab === 'productos' && <AdminEditor
+        title="Platos"
+        singular="plato"
         resource="productos"
         rows={d.products}
         defaults={{
@@ -144,75 +176,50 @@ export default function AdminPage() {
         ]}
         image
         onSaved={r.reload}
-      />
-      <AdminEditor
-        title="Eventos"
-        resource="eventos"
-        rows={d.events}
-        defaults={{
-          nombre: '',
-          descripcion: '',
-          fecha: '',
-          estado: 'borrador',
-        }}
-        fields={[
-          { name: 'nombre', label: 'Nombre' },
-          { name: 'fecha', label: 'Fecha', type: 'date' },
-          { name: 'descripcion', label: 'Descripción' },
-          {
-            name: 'estado',
-            label: 'Estado',
-            options: ['borrador', 'publicado', 'cancelado'].map((s) => ({
-              value: s,
-              label: s,
-            })),
-          },
-        ]}
-        canDelete
-        onSaved={r.reload}
-      />
-      <section className="admin-section">
-        <h2>Moderación de fotos</h2>
-        {!d.photos.length && <p>No hay fotos compartidas.</p>}
+      />}
+      {tab === 'fotos' && <section className="admin-section">
+        <h2>Fotos de clientes</h2>
+        {!d.photos.length && <p>Todavía nadie compartió fotos.</p>}
         <div className="photo-list">
           {d.photos.map((p) => (
-            <article className="data-card" key={p.id}>
+            <article key={p.id}>
               <img src={imageUrl(p.imagen)} alt={p.descripcion} width="300" />
               <p>
-                {p.descripcion} · Cliente #{p.idCliente} · {p.estado}
+                {p.descripcion}, cliente #{p.idCliente}{' '}
+                <span className={`status status--${p.estado}`}>{p.estado}</span>
               </p>
               <div className="form-actions">
                 <Button
                   disabled={busy || p.estado === 'aprobada'}
                   onClick={() => moderate(p, 'aprobada')}
                 >
-                  Aprobar #{p.id}
+                  Aprobar<span className="sr-only"> foto #{p.id}</span>
                 </Button>
                 <Button
                   variant="secondary"
                   disabled={busy || p.estado === 'rechazada'}
                   onClick={() => moderate(p, 'rechazada')}
                 >
-                  Rechazar #{p.id}
+                  Rechazar<span className="sr-only"> foto #{p.id}</span>
                 </Button>
                 <Button
                   variant="danger"
                   disabled={busy}
                   onClick={() => setDeleting(p)}
                 >
-                  Eliminar #{p.id}
+                  Eliminar<span className="sr-only"> foto #{p.id}</span>
                 </Button>
               </div>
             </article>
           ))}
         </div>
-      </section>
-      <section className="admin-section">
-        <h2>Información y delivery</h2>
+      </section>}
+      {tab === 'local' && <section className="admin-section">
+        <h2>Datos del local</h2>
         <form
           key={JSON.stringify(d.config)}
           onSubmit={configure}
-          className="form-panel compact-form"
+          className="panel compact-form"
         >
           {[
             { name: 'nombre', label: 'Nombre del local' },
@@ -226,7 +233,8 @@ export default function AdminPage() {
             },
             {
               name: 'costoDelivery',
-              label: 'Costo de delivery ($, vacío lo deshabilita)',
+              label: 'Costo de delivery ($)',
+              hint: 'Dejalo vacío para no ofrecer delivery.',
               type: 'number',
               optional: true,
             },
@@ -235,6 +243,7 @@ export default function AdminPage() {
               key={f.name}
               name={f.name}
               label={f.label}
+              hint={f.hint}
               type={f.type || 'text'}
               min={0}
               step={0.01}
@@ -251,10 +260,10 @@ export default function AdminPage() {
             />
           ))}
           <Button type="submit" busy={busy}>
-            Guardar configuración
+            Guardar datos
           </Button>
         </form>
-      </section>
+      </section>}
       <Dialog
         open={!!deleting}
         title="¿Eliminar la foto?"
@@ -262,16 +271,18 @@ export default function AdminPage() {
         onClose={() => setDeleting(null)}
       >
         <p>Se eliminará el archivo y dejará de aparecer en la galería.</p>
-        <Button
-          variant="secondary"
-          onClick={() => setDeleting(null)}
-          disabled={busy}
-        >
-          Conservar
-        </Button>
-        <Button variant="danger" busy={busy} onClick={remove}>
-          Eliminar
-        </Button>
+        <div className="dialog__actions">
+          <Button
+            variant="secondary"
+            onClick={() => setDeleting(null)}
+            disabled={busy}
+          >
+            Conservar
+          </Button>
+          <Button variant="danger" busy={busy} onClick={remove}>
+            Eliminar
+          </Button>
+        </div>
       </Dialog>
     </div>
   );

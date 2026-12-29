@@ -15,13 +15,18 @@ export default function AdminEditor({
   defaults,
   onSaved,
   title,
+  singular,
   canDelete = false,
   image = false,
 }) {
   const [draft, setDraft] = useState(null),
     [file, setFile] = useState(null),
     [busy, setBusy] = useState(false),
-    [deleting, setDeleting] = useState(null);
+    [deleting, setDeleting] = useState(null),
+    [search, setSearch] = useState('');
+  const visible = rows.filter((row) =>
+    (row.nombre || '').toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const { notify } = useNotifications();
   async function submit(e) {
     e.preventDefault();
@@ -72,7 +77,7 @@ export default function AdminEditor({
       await removeResource(resource, deleting.id);
       setDeleting(null);
       onSaved();
-      notify('Registro eliminado.');
+      notify('Eliminado.');
     } catch (e) {
       notify(e.message, 'error');
     } finally {
@@ -81,26 +86,38 @@ export default function AdminEditor({
   }
   return (
     <section className="admin-section">
-      <h2>{title}</h2>
-      <Button
-        onClick={() => {
-          setDraft({ ...defaults });
-          setFile(null);
-        }}
-      >
-        Agregar {title.toLowerCase()}
-      </Button>
-      {rows.length ? (
+      <div className="page-heading">
+        <h2>{title}</h2>
+        <Button
+          onClick={() => {
+            setDraft({ ...defaults });
+            setFile(null);
+          }}
+        >
+          Agregar {singular}
+        </Button>
+      </div>
+      {rows.length > 10 && (
+        <Field
+          label={`Buscar ${singular}`}
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
+      {visible.length ? (
         <ul className="admin-list">
-          {rows.map((row) => (
+          {visible.map((row) => (
             <li key={row.id}>
               <span>
-                {row.nombre || `#${row.id}`}
-                {row.estado && ` · ${row.estado}`}
-                {row.disponible === false && ' · No disponible'}
+                {row.nombre || `#${row.id}`}{' '}
+                {row.disponible === false && (
+                  <span className="status">No disponible</span>
+                )}
               </span>
               <Button
                 variant="secondary"
+                aria-label={`Editar ${row.nombre || row.id}`}
                 onClick={() => {
                   setDraft({
                     ...row,
@@ -113,22 +130,28 @@ export default function AdminEditor({
                   setFile(null);
                 }}
               >
-                Editar {row.nombre || row.id}
+                Editar
               </Button>
               {canDelete && (
-                <Button variant="secondary" onClick={() => setDeleting(row)}>
-                  Eliminar {row.nombre || row.id}
+                <Button
+                  variant="secondary"
+                  aria-label={`Eliminar ${row.nombre || row.id}`}
+                  onClick={() => setDeleting(row)}
+                >
+                  Eliminar
                 </Button>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p>No hay registros.</p>
+        <p>
+          {rows.length ? 'No hay resultados con ese nombre.' : 'Todavía no hay nada cargado.'}
+        </p>
       )}
       <Dialog
         open={!!draft}
-        title={draft?.id ? 'Editar registro' : 'Nuevo registro'}
+        title={`${draft?.id ? 'Editar' : 'Agregar'} ${singular}`}
         busy={busy}
         onClose={() => setDraft(null)}
       >
@@ -136,7 +159,7 @@ export default function AdminEditor({
           <form onSubmit={submit} className="compact-form">
             {fields.map((f) =>
               f.type === 'checkbox' ? (
-                <label key={f.name}>
+                <label key={f.name} className="checkbox">
                   <input
                     type="checkbox"
                     checked={!!draft[f.name]}
@@ -173,7 +196,8 @@ export default function AdminEditor({
             )}
             {image && (
               <Field
-                label="Imagen JPG, PNG o WebP (opcional, hasta 5 MB)"
+                label="Foto (opcional)"
+                hint="JPG, PNG o WebP de hasta 5 MB."
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 disabled={busy}
@@ -188,7 +212,7 @@ export default function AdminEditor({
       </Dialog>
       <Dialog
         open={!!deleting}
-        title="¿Eliminar este registro?"
+        title={`¿Eliminar ${singular}?`}
         busy={busy}
         onClose={() => setDeleting(null)}
       >
@@ -196,16 +220,18 @@ export default function AdminEditor({
           Vas a eliminar {deleting?.nombre || `#${deleting?.id}`}. Esta acción
           no se puede deshacer.
         </p>
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setDeleting(null)}
-        >
-          Conservar
-        </Button>
-        <Button variant="danger" busy={busy} onClick={remove}>
-          Eliminar
-        </Button>
+        <div className="dialog__actions">
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setDeleting(null)}
+          >
+            Conservar
+          </Button>
+          <Button variant="danger" busy={busy} onClick={remove}>
+            Eliminar
+          </Button>
+        </div>
       </Dialog>
     </section>
   );

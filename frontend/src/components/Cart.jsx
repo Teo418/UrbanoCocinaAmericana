@@ -21,6 +21,8 @@ function read() {
 }
 export function CartProvider({ children }) {
   const [items, setItems] = useState(read);
+  // Vive acá para no perderse si la persona tiene que ingresar antes de confirmar.
+  const [delivery, setDelivery] = useState({ type: 'retiro', address: '' });
   const { notify } = useNotifications();
   function update(next) {
     setItems(next);
@@ -28,28 +30,38 @@ export function CartProvider({ children }) {
       localStorage.setItem('urbano-cart', JSON.stringify(next));
     } catch {
       notify(
-        'El navegador no pudo conservar el carrito al cerrar la página.',
+        'El navegador no pudo conservar el pedido al cerrar la página.',
         'error',
       );
     }
   }
-  function add(p) {
-    const old = items.find((x) => x.id === p.id);
-    if (old?.cantidad >= 99) return;
-    update(
-      old
-        ? items.map((x) =>
-            x.id === p.id ? { ...x, cantidad: x.cantidad + 1 } : x,
-          )
-        : [
-            ...items,
-            { id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 },
-          ],
-    );
-    notify('Producto agregado al carrito.');
+  function setQuantity(product, cantidad) {
+    const { id, nombre, precio } = product;
+    if (cantidad > 99) return;
+    if (cantidad < 1) update(items.filter((item) => item.id !== id));
+    else if (items.some((item) => item.id === id))
+      update(
+        items.map((item) => (item.id === id ? { ...item, cantidad } : item)),
+      );
+    else update([...items, { id, nombre, precio, cantidad }]);
   }
+  const count = items.reduce((sum, item) => sum + item.cantidad, 0);
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.precio * item.cantidad,
+    0,
+  );
   return (
-    <Context.Provider value={{ items, update, add }}>
+    <Context.Provider
+      value={{
+        items,
+        update,
+        setQuantity,
+        count,
+        subtotal,
+        delivery,
+        setDelivery,
+      }}
+    >
       {children}
     </Context.Provider>
   );

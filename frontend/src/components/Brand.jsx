@@ -1,11 +1,9 @@
-export default function Brand({ large = false }) {
+import logo from '../assets/images/logo-urbano.webp';
+
+export default function Brand() {
   return (
-    <a href="#/" className={`brand ${large ? 'brand--large' : ''}`} aria-label="Urbano Cocina Americana, inicio">
-      <span className="brand__mark" aria-hidden="true">U</span>
-      <span className="brand__text">
-        <span className="brand__name">Urbano</span>
-        <span className="brand__tagline">Cocina Americana</span>
-      </span>
+    <a href="#/" className="brand" aria-label="Urbano Cocina Americana, inicio">
+      <img src={logo} alt="" width="480" height="467" />
     </a>
   );
 }

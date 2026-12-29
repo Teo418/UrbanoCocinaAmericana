@@ -1,27 +1,33 @@
-import { AccountLinks } from './Session.jsx';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { getConfig } from '../services/siteService.js';
-import { useAsyncResource } from '../utils/useAsyncResource.js';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Brand from './Brand.jsx';
-import Icon from './Icon.jsx';
 import { business } from '../utils/content.js';
 import { galleryPhotos } from '../utils/media.js';
+import { useAsyncResource } from '../utils/useAsyncResource.js';
+import { useTheme } from '../utils/useTheme.js';
+import Brand from './Brand.jsx';
+import { useCart } from './Cart.jsx';
+import Icon from './Icon.jsx';
+import { AccountLinks } from './Session.jsx';
 
-const links = [
-  ['/', 'Inicio'],
-  ['/menu', 'Menú'],
-  ['/nosotros', 'Sobre nosotros'],
-  ['/galeria', 'Galería'],
-];
+const titles = {
+  '/menu': 'La carta',
+  '/nosotros': 'El lugar',
+  '/galeria': 'El lugar',
+  '/carrito': 'Tu pedido',
+  '/ingresar': 'Ingresar',
+  '/pedidos': 'Pedidos',
+  '/fotos': 'Mis fotos',
+  '/admin': 'Administración',
+  '/reservar': 'Reservar mesa',
+  '/reservas': 'Reservas',
+};
+
+const isPlace = (route) => route === '/nosotros' || route === '/galeria';
 
 function focusContent(route = '/') {
-  const section =
-    route === '/nosotros'
-      ? 'nosotros'
-      : route === '/galeria'
-        ? 'galeria'
-        : null;
-  const target = document.getElementById(section || 'contenido');
+  const target = document.getElementById(
+    isPlace(route) ? 'lugar' : 'contenido',
+  );
   target?.focus({ preventScroll: true });
   target?.scrollIntoView?.({ block: 'start' });
 }
@@ -29,19 +35,18 @@ function focusContent(route = '/') {
 export default function Layout({ children, route }) {
   const config = useAsyncResource(getConfig);
   const info = config.data;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButton = useRef(null);
+  const { count } = useCart();
+  const { theme, toggleTheme } = useTheme();
   const header = useRef(null);
   const previousRoute = useRef(route);
 
   useLayoutEffect(() => {
     const element = header.current;
     const rootStyle = document.documentElement.style;
-    const previousOffset = rootStyle.getPropertyValue('--header-offset');
     const updateOffset = () => {
       rootStyle.setProperty(
         '--header-offset',
-        `${Math.ceil(element.getBoundingClientRect().height) + 8}px`,
+        `${Math.ceil(element.getBoundingClientRect().height)}px`,
       );
     };
     updateOffset();
@@ -49,48 +54,35 @@ export default function Layout({ children, route }) {
       ? new ResizeObserver(updateOffset)
       : null;
     observer?.observe(element);
-    window.addEventListener('resize', updateOffset);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', updateOffset);
-      if (previousOffset)
-        rootStyle.setProperty('--header-offset', previousOffset);
-      else rootStyle.removeProperty('--header-offset');
+      rootStyle.removeProperty('--header-offset');
     };
   }, []);
 
   useEffect(() => {
-    setMenuOpen(false);
     config.reload();
-
-    const section =
-      route === '/nosotros'
-        ? 'nosotros'
-        : route === '/galeria'
-          ? 'galeria'
-          : null;
-    if (section || previousRoute.current !== route) {
-      focusContent(route);
-    }
+    if (isPlace(route) || previousRoute.current !== route) focusContent(route);
     previousRoute.current = route;
-    const pageTitle =
-      links.find(([path]) => path === route)?.[1] ||
-      (route === '/reservar'
-        ? 'Reservar mesa'
-        : route === '/reservas'
-          ? 'Reservas'
-          : /^\/reservas\/\d+\/editar$/.test(route)
-            ? 'Editar reserva'
-            : null);
+    const pageTitle = /^\/reservas\/\d+\/editar$/.test(route)
+      ? 'Editar reserva'
+      : titles[route.split('?')[0]];
     document.title = pageTitle
       ? `${pageTitle} · ${business.name}`
       : business.name;
   }, [route]);
 
-  function closeMenuOnEscape(event) {
-    if (event.key !== 'Escape' || !menuOpen) return;
-    setMenuOpen(false);
-    menuButton.current?.focus();
+  // Tocar el enlace de la sección actual vuelve a llevar a su comienzo.
+  function link(path) {
+    return {
+      href: `#${path}`,
+      'aria-current': route === path ? 'page' : undefined,
+      onClick: (event) => {
+        if (route !== path) return;
+        event.preventDefault();
+        focusContent(route);
+      },
+    };
   }
 
   return (
@@ -105,101 +97,76 @@ export default function Layout({ children, route }) {
       >
         Saltar al contenido
       </a>
-      <header ref={header} className="header" onKeyDown={closeMenuOnEscape}>
+      <header ref={header} className="header">
         <div className="header__inner container">
           <Brand />
-          <button
-            ref={menuButton}
-            type="button"
-            className="icon-button nav-toggle"
-            aria-label={menuOpen ? 'Cerrar navegación' : 'Abrir navegación'}
-            aria-expanded={menuOpen}
-            aria-controls="main-nav"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <Icon name={menuOpen ? 'close' : 'menu'} />
-          </button>
-          <nav
-            id="main-nav"
-            className={`nav ${menuOpen ? 'nav--open' : ''}`}
-            aria-label="Navegación principal"
-          >
-            {links.map(([path, text]) => (
-              <a
-                key={path}
-                href={`#${path}`}
-                aria-current={route === path ? 'page' : undefined}
-                onClick={(event) => {
-                  setMenuOpen(false);
-                  if (route === path) {
-                    event.preventDefault();
-                    focusContent(route);
-                  }
-                }}
-              >
-                {text}
-              </a>
-            ))}
+          <nav className="nav" aria-label="Navegación principal">
+            <a {...link('/menu')}>Carta</a>
+            <a {...link('/reservar')}>Reservar</a>
           </nav>
-          <div className="header__actions">
-            <a className="button button--primary" href="#/carrito">
-              Pedir delivery <Icon name="arrow" size={16} />
-            </a>
+          <div className="header__tools">
             <a
-              href="#/reservar"
-              className="button button--primary"
-              aria-current={route === '/reservar' ? 'page' : undefined}
+              {...link('/carrito')}
+              className={`tool ${count ? 'tool--active' : ''}`}
             >
-              Reservar mesa <Icon name="arrow" size={16} />
+              <Icon name="bag" />
+              <span className="tool__label">Carrito</span>
+              {count > 0 && (
+                <span className="tool__count">
+                  {count}
+                  <span className="sr-only"> en tu pedido</span>
+                </span>
+              )}
             </a>
+            <AccountLinks />
+            <button
+              type="button"
+              className="tool"
+              aria-label={
+                theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'
+              }
+              title={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
+              onClick={toggleTheme}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
           </div>
         </div>
       </header>
-      <AccountLinks />
       <main id="contenido" tabIndex={-1}>
         {children}
       </main>
       <footer className="footer">
         <div className="container footer__grid">
-          <div>
-            <Brand large />
-            <p>{business.slogan}</p>
-          </div>
-          <div>
-            <h2>Información</h2>
-            <p>{info?.direccion || business.address}</p>
-            <p>{info?.horarios || business.hours}</p>
-            {info?.contacto && <p>{info.contacto}</p>}
-          </div>
-          <div>
-            <h2>Tu próxima visita</h2>
-            <a href="#/reservar">
-              Reservar una mesa <Icon name="arrow" size={16} />
-            </a>
-            <a href="#/reservas">
-              Gestionar reservas <Icon name="arrow" size={16} />
-            </a>
-            <a href="#/menu">
-              Conocer la carta <Icon name="arrow" size={16} />
-            </a>
-          </div>
-        </div>
-        <div className="container footer__bottom">
-          <span>
-            © {new Date().getFullYear()} {business.name}
-          </span>
+          <Brand />
+          <address>
+            {info?.direccion || business.address}
+            <br />
+            {info?.horarios || business.hours}
+            {info?.contacto && (
+              <>
+                <br />
+                {info.contacto}
+              </>
+            )}
+          </address>
+          <nav aria-label="Enlaces del pie">
+            <a href="#/menu">La carta</a>
+            <a href="#/reservar">Reservar mesa</a>
+            <a href="#/pedidos">Mis pedidos</a>
+            <a href="#/reservas">Mis reservas</a>
+          </nav>
           <details className="photo-credits">
             <summary>Créditos de imágenes</summary>
             <p>
-              Fotografías ilustrativas de ambientes y cocina; no representan al
-              local ni sus productos.
+              Los platos son de la carta del local. Las fotos del salón son
+              ilustrativas y no lo representan:
             </p>
             <ul>
               {galleryPhotos.map((photo) => (
                 <li key={photo.id}>
                   <a href={photo.source} target="_blank" rel="noreferrer">
-                    {photo.title} · {photo.author ? `${photo.author} / ` : ''}
-                    Unsplash
+                    {photo.title}, Unsplash
                   </a>
                 </li>
               ))}

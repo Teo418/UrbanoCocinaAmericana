@@ -7,6 +7,10 @@ export const business = {
   about: 'Cocina americana inspirada en los sabores de Texas.',
 };
 
+export function mapsUrl(address) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${address}`)}`;
+}
+
 export const reservaStates = [
   { value: 'pendiente', label: 'Pendiente' },
   { value: 'confirmada', label: 'Confirmada' },

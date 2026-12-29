@@ -6,7 +6,6 @@ export const listProducts = async (options) =>
   }));
 export const listCategories = (options) => apiRequest('categorias', options);
 export const getConfig = (options) => apiRequest('configuracion', options);
-export const listEvents = (options) => apiRequest('eventos', options);
 export const listPhotos = (options) => apiRequest('fotos', options);
 export const myPhotos = (options) => apiRequest('fotos?propias=1', options);
 export const listOrders = (options) => apiRequest('pedidos', options);

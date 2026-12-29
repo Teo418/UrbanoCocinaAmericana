@@ -1,10 +1,17 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   currentUser,
   login,
   register,
   logout,
 } from '../services/siteService.js';
+import Icon from './Icon.jsx';
 import ResourceState from './ResourceState.jsx';
 import { useNotifications } from './Notifications.jsx';
 const Context = createContext(null);
@@ -47,18 +54,25 @@ export function SessionProvider({ children }) {
 export const useSession = () => useContext(Context);
 export function Access({ children, admin = false }) {
   const { user, loading, error, reload } = useSession();
-  if (loading) return <ResourceState loading />;
+  if (loading)
+    return (
+      <div className="container page">
+        <ResourceState loading />
+      </div>
+    );
   if (error)
     return (
-      <ResourceState title="No pudimos verificar tu sesión" onRetry={reload}>
-        {error.message}
-      </ResourceState>
+      <div className="container page">
+        <ResourceState title="No pudimos verificar tu sesión" onRetry={reload}>
+          {error.message}
+        </ResourceState>
+      </div>
     );
   if (!user)
     return (
       <div className="container page">
         <h1>Ingresá a tu cuenta</h1>
-        <p>Necesitás una cuenta para continuar.</p>
+        <p>Esta sección es para ver lo tuyo: pedidos, reservas y fotos.</p>
         <a
           className="button button--primary"
           href={`#/ingresar?volver=${encodeURIComponent(window.location.hash.slice(1))}`}
@@ -71,40 +85,97 @@ export function Access({ children, admin = false }) {
     return (
       <div className="container page">
         <h1>Acceso restringido</h1>
-        <a href="#/">Volver al inicio</a>
+        <p>Esta sección es solo para el equipo del local.</p>
+        <a className="button button--primary" href="#/">
+          Volver al inicio
+        </a>
       </div>
     );
   return children;
 }
 export function AccountLinks() {
-  const session = useSession(),
-    { notify } = useNotifications();
+  const { user, exit } = useSession();
+  const { notify } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const button = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event) => {
+      if (!root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  if (!user)
+    return (
+      <a className="tool" href="#/ingresar">
+        <Icon name="user" />
+        <span className="tool__label">Mi cuenta</span>
+      </a>
+    );
+
+  async function leave() {
+    setOpen(false);
+    try {
+      await exit();
+      notify('Sesión cerrada.');
+    } catch (e) {
+      notify(e.message, 'error');
+    }
+  }
+
   return (
-    <div className="account-links container">
-      <a href="#/carrito">Mi carrito</a>
-      {session.user ? (
-        <>
-          <a href="#/reservas">Mis reservas</a>
-          <a href="#/pedidos">Mis pedidos</a>
-          <a href="#/fotos">Mis fotos</a>
-          {session.user.rol === 'admin' && <a href="#/admin">Administración</a>}
-          <button
-            type="button"
-            className="text-link"
-            onClick={async () => {
-              try {
-                await session.exit();
-                notify('Sesión cerrada.');
-              } catch (e) {
-                notify(e.message, 'error');
-              }
-            }}
-          >
-            Salir ({session.user.nombre})
+    <div
+      ref={root}
+      className="account"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return;
+        setOpen(false);
+        button.current?.focus();
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !root.current?.contains(event.relatedTarget))
+          setOpen(false);
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="tool"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="user" />
+        <span className="tool__label">Mi cuenta</span>
+      </button>
+      {open && (
+        <div id="account-menu" className="account__menu">
+          <p>{user.nombre}</p>
+          {[
+            ...(user.rol === 'admin'
+              ? [
+                  ['/admin', 'Administración'],
+                  ['/pedidos', 'Pedidos del local'],
+                  ['/reservas', 'Reservas del local'],
+                ]
+              : [
+                  ['/pedidos', 'Mis pedidos'],
+                  ['/reservas', 'Mis reservas'],
+                ]),
+            ['/fotos', 'Mis fotos'],
+          ].map(([path, text]) => (
+            <a key={path} href={`#${path}`} onClick={() => setOpen(false)}>
+              {text}
+            </a>
+          ))}
+          <button type="button" onClick={leave}>
+            Salir
           </button>
-        </>
-      ) : (
-        <a href="#/ingresar">Ingresar</a>
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useSession } from './Session.jsx';
 import { useRef, useState } from 'react';
-import { toDateInput, formatDate } from '../utils/dates.js';
+import { toDateInput } from '../utils/dates.js';
+import { readDraft, saveDraft } from '../utils/reservaDraft.js';
 import {
   validateReserva,
   toReservaPayload,
@@ -9,24 +10,33 @@ import { reservaStates, stateLabel } from '../utils/content.js';
 import { useNotifications } from './Notifications.jsx';
 import Field from './Field.jsx';
 import Button from './Button.jsx';
-import Icon from './Icon.jsx';
 
 export default function ReservaForm({ initialValues, onSubmit, busy }) {
-  const { user } = useSession();
+  const { user, loading } = useSession();
   const admin = user?.rol === 'admin';
   const editing = !!initialValues;
+  const [draft] = useState(() => (editing ? null : readDraft()));
   const [values, setValues] = useState(() => ({
-    fecha: initialValues?.fecha || toDateInput(),
-    hora: initialValues?.hora?.slice(0, 5) || '',
-    cantidadPersonas: String(initialValues?.cantidadPersonas || ''),
-    idCliente: String(initialValues?.idCliente || user?.id || ''),
+    fecha: initialValues?.fecha || draft?.fecha || toDateInput(),
+    hora: initialValues?.hora?.slice(0, 5) || draft?.hora || '',
+    cantidadPersonas: String(
+      initialValues?.cantidadPersonas || draft?.cantidadPersonas || '',
+    ),
     ...(editing && admin && { estado: initialValues.estado || 'pendiente' }),
   }));
   const [errors, setErrors] = useState({});
   const form = useRef(null);
   const { notify } = useNotifications();
-  const validate = (nextValues) =>
-    validateReserva(nextValues, { allowPast: editing });
+  const idCliente = initialValues?.idCliente || user?.id;
+  function validate(nextValues) {
+    const found = validateReserva(
+      { ...nextValues, idCliente },
+      { allowPast: editing },
+    );
+    // Sin sesión todavía no hay cliente: la cuenta se pide después de validar.
+    if (!user) delete found.idCliente;
+    return found;
+  }
 
   const fieldProps = (name) => ({
     name,
@@ -48,18 +58,23 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || loading) return;
     const validation = validate(values);
     setErrors(validation);
     if (Object.keys(validation).length) {
       notify(
-        'Revisá los campos señalados antes de guardar la reserva.',
+        'Revisá los campos señalados para seguir.',
         'error',
       );
       form.current.elements.namedItem(Object.keys(validation)[0])?.focus();
       return;
     }
-    await onSubmit(toReservaPayload(values));
+    if (!user) {
+      saveDraft(values);
+      window.location.hash = '/ingresar?volver=%2Freservar';
+      return;
+    }
+    await onSubmit(toReservaPayload({ ...values, idCliente }));
   }
 
   return (
@@ -68,15 +83,14 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
       onSubmit={submit}
       noValidate
       className="reservation-form"
-      aria-label={editing ? 'Editar reserva' : 'Solicitar reserva'}
+      aria-label={editing ? 'Editar reserva' : 'Reservar mesa'}
       aria-busy={busy || undefined}
     >
-      <p className="form-intro">
-        {editing
-          ? 'Actualizá los datos de esta reserva.'
-          : 'Completá los datos para solicitar tu mesa.'}{' '}
-        Los campos con * son obligatorios.
-      </p>
+      {draft && user && (
+        <p className="form-intro">
+          Ya ingresaste. Revisá los datos y confirmá la reserva.
+        </p>
+      )}
       <div className="form-grid">
         <Field
           label="Fecha"
@@ -87,7 +101,7 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
         />
         <Field label="Hora" type="time" required {...fieldProps('hora')} />
         <Field
-          label="Cantidad de personas"
+          label="Personas"
           type="number"
           inputMode="numeric"
           min="1"
@@ -114,33 +128,23 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
           </Field>
         )}
       </div>
-      <div className="reservation-summary">
-        <Icon name="calendar" />
-        <p>
-          {values.fecha ? formatDate(values.fecha) : 'Elegí una fecha'}
-          {values.hora && ` · ${values.hora}`}
-          {Number(values.cantidadPersonas) > 0 &&
-            ` · ${values.cantidadPersonas} ${Number(values.cantidadPersonas) === 1 ? 'persona' : 'personas'}`}
-        </p>
-      </div>
       <div className="form-actions">
-        <Button type="submit" busy={busy} icon="arrow">
+        <Button type="submit" variant={editing ? 'primary' : 'action'} busy={busy}>
           {busy
             ? 'Guardando…'
             : editing
               ? 'Guardar cambios'
-              : 'Solicitar reserva'}
+              : 'Reservar mesa'}
         </Button>
-        {!busy && (
-          <a className="text-link" href={editing ? '#/reservas' : '#/'}>
-            Cancelar
+        {editing && !busy && (
+          <a className="text-link" href="#/reservas">
+            Volver sin guardar
           </a>
         )}
       </div>
       {!editing && (
         <p className="form-note">
-          Tu solicitud queda pendiente de confirmación. El envío no garantiza
-          disponibilidad.
+          El local tiene que confirmarla según la disponibilidad.
         </p>
       )}
     </form>

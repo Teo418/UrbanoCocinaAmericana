@@ -5,10 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Urbano Cocina Americana. Lo mejor de Texas con power. Conocé nuestra propuesta y prepará tu próxima visita."
+      content="Ribs, tacos, steaks y burgers. Mirá la carta de Urbano Cocina Americana, hacé tu pedido o reservá una mesa."
     />
-    <meta name="theme-color" content="#1A1A1A" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Urbano Cocina Americana</title>
+    <script>
+      // Se aplica antes de pintar para que no se vea un destello del otro modo.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('urbano-theme');
+        } catch (error) {}
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

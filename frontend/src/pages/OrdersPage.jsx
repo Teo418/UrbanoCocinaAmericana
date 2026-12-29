@@ -43,10 +43,12 @@ export default function OrdersPage() {
   }
   return (
     <div className="container page">
-      <h1>{user.rol === 'admin' ? 'Pedidos del local' : 'Mis pedidos'}</h1>
-      <Button variant="secondary" busy={r.loading} onClick={r.reload}>
-        Actualizar
-      </Button>
+      <div className="page-heading">
+        <h1>{user.rol === 'admin' ? 'Pedidos del local' : 'Mis pedidos'}</h1>
+        <Button variant="secondary" busy={r.loading} onClick={r.reload}>
+          Actualizar
+        </Button>
+      </div>
       {r.loading ? (
         <ResourceState loading />
       ) : r.error ? (
@@ -54,23 +56,35 @@ export default function OrdersPage() {
           {r.error.message}
         </ResourceState>
       ) : !r.data.length ? (
-        <ResourceState title="Todavía no hay pedidos" />
+        <ResourceState title="Todavía no hay pedidos" icon="bag">
+          {user.rol !== 'admin' && <a href="#/menu">Ver la carta</a>}
+        </ResourceState>
       ) : (
         r.data.map((p) => (
-          <article className="data-card" key={p.id}>
-            <h2>Pedido #{p.id}</h2>
-            <p>
-              {new Date(p.fechaHora).toLocaleString('es-AR')} · {p.tipoEntrega}{' '}
-              · {p.estado}
-            </p>
-            <p>{formatPrice(p.total / 100)}</p>
-            <div className="form-actions">
+          <article className="record" key={p.id}>
+            <div className="record__text">
+              <h2>
+                Pedido #{p.id}{' '}
+                <span className={`status status--${p.estado}`}>{p.estado}</span>
+              </h2>
+              <p>
+                {new Date(p.fechaHora).toLocaleString('es-AR', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+                , {p.tipoEntrega}
+              </p>
+            </div>
+            <strong className="record__price">
+              {formatPrice(p.total / 100)}
+            </strong>
+            <div className="record__actions">
               <Button
                 variant="secondary"
                 busy={busy}
                 onClick={() => view(p.id)}
               >
-                Ver detalle #{p.id}
+                Ver detalle<span className="sr-only"> #{p.id}</span>
               </Button>
               {p.estado === 'pendiente' && (
                 <>
@@ -78,7 +92,7 @@ export default function OrdersPage() {
                     variant="secondary"
                     onClick={() => setAction({ id: p.id, state: 'cancelado' })}
                   >
-                    Cancelar pedido #{p.id}
+                    Cancelar<span className="sr-only"> pedido #{p.id}</span>
                   </Button>
                   {user.rol === 'admin' && (
                     <Button
@@ -86,7 +100,7 @@ export default function OrdersPage() {
                         setAction({ id: p.id, state: 'completado' })
                       }
                     >
-                      Completar pedido #{p.id}
+                      Completar<span className="sr-only"> pedido #{p.id}</span>
                     </Button>
                   )}
                 </>
@@ -107,40 +121,61 @@ export default function OrdersPage() {
                 ? detail.direccion
                 : 'Retiro en el local'}
             </p>
-            <ul>
+            <ul className="detail-lines">
               {detail.items.map((i) => (
                 <li key={i.id}>
-                  {i.cantidad} × {i.nombre}: {formatPrice(i.subtotal / 100)}
+                  <span>
+                    {i.cantidad} × {i.nombre}
+                  </span>
+                  <span>{formatPrice(i.subtotal / 100)}</span>
                 </li>
               ))}
+              {detail.tipoEntrega === 'delivery' && (
+                <li>
+                  <span>Envío</span>
+                  <span>{formatPrice(detail.costoEntrega / 100)}</span>
+                </li>
+              )}
+              <li>
+                <strong>Total</strong>
+                <strong>{formatPrice(detail.total / 100)}</strong>
+              </li>
             </ul>
-            <p>
-              Entrega: {formatPrice(detail.costoEntrega / 100)} · Total:{' '}
-              {formatPrice(detail.total / 100)}
-            </p>
-            <p>Pago al recibir o retirar.</p>
+            <p>Se paga al recibir o retirar.</p>
           </>
         )}
       </Dialog>
       <Dialog
         open={!!action}
-        title="Confirmar cambio del pedido"
+        title={
+          action?.state === 'cancelado'
+            ? '¿Cancelar el pedido?'
+            : '¿Completar el pedido?'
+        }
         onClose={() => setAction(null)}
         busy={busy}
       >
         <p>
           El pedido #{action?.id} quedará {action?.state}. No se puede reabrir.
         </p>
-        <Button busy={busy} onClick={change}>
-          Confirmar
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setAction(null)}
-        >
-          Volver
-        </Button>
+        <div className="dialog__actions">
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setAction(null)}
+          >
+            Volver
+          </Button>
+          <Button
+            variant={action?.state === 'cancelado' ? 'danger' : 'primary'}
+            busy={busy}
+            onClick={change}
+          >
+            {action?.state === 'cancelado'
+              ? 'Cancelar pedido'
+              : 'Completar pedido'}
+          </Button>
+        </div>
       </Dialog>
     </div>
   );
