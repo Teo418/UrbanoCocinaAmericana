@@ -30,7 +30,7 @@ Para reinstalar una copia anterior a las cuentas, detené el backend y ejecutá 
 
 La rama `demo` publica en Vercel una versión que corre entera en el navegador. Con `VITE_DEMO_MODE=true`, `apiRequest` usa `frontend/src/demo/demoApi.js` en lugar de la API y guarda los datos en `localStorage`: cada navegador tiene los suyos y no se comparten.
 
-Desde `frontend/`, `npm run dev:demo` la abre en `http://localhost:5173`. Administración de prueba: `admin@urbano.demo` / `urbano-demo`. Los datos de muestra están en `src/demo/seed.js`.
+Desde `frontend/`, `npm run dev:demo` la abre en `http://localhost:5173`. Administración de prueba: `admin@urbano.demo` / `urbano-demo`. La carta del local está en `src/demo/carta.js` y los demás datos de muestra, en `src/demo/seed.js`.
 
 `frontend/vercel.json` fuerza el modo demo en Vercel; no lo lleves a `main` si vas a publicar ahí el sitio real.
 
