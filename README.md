@@ -1,6 +1,6 @@
 # Urbano Cocina Americana
 
-Sitio React con API Express y persistencia SQLite. Conserva el boceto y la identidad visual del documento `Justificaciones de Diseño (1).docx`: carbón, naranja y amarillo, títulos Bebas Neue y textos Inter.
+Sitio React con API Express y persistencia SQLite. Usa los colores del logo (violeta y azul) y el amarillo de la carta impresa para pedir y reservar, con modo claro y oscuro. Reemplaza el boceto de `Justificaciones de Diseño (1).docx`.
 
 ## Preparación
 
@@ -36,16 +36,16 @@ Desde `frontend/`, `npm run dev:demo` la abre en `http://localhost:5173`. Admini
 
 ## Funciones
 
-- **Público:** portada con destacados de la API, carta por categoría, galería con ampliación y teclado, y próximos eventos publicados.
+- **Público:** portada con la carta por categoría, el pedido a la vista, reserva y galería con ampliación y teclado. La API conserva los eventos, pero la web no los muestra.
 - **Cuenta:** registro con nombre, email, teléfono y contraseña, inicio y cierre de sesión. No incluye emails, recuperación de contraseña ni pagos online.
-- **Reservas:** cada cliente consulta, solicita, edita y cancela sus reservas futuras no canceladas. Una edición vuelve a pendiente. Administración puede confirmar, editar y eliminar con confirmación.
+- **Reservas:** se completan sin cuenta y se confirman al ingresar, sin perder los datos. Cada cliente consulta, solicita, edita y cancela sus reservas futuras no canceladas. Una edición vuelve a pendiente. Administración puede confirmar, editar y eliminar con confirmación.
 - **Pedidos:** carrito conservado en el navegador, retiro o delivery con dirección y costo fijo, pago al recibir o retirar. Los estados son pendiente, completado y cancelado. El cliente cancela pendientes; administración completa o cancela pendientes. Los estados finales no se reabren.
 - **Fotos:** clientes autenticados suben JPG, PNG o WebP de hasta 5 MB y consultan su estado. Administración aprueba, rechaza o elimina con confirmación. Los archivos pendientes no son públicos.
-- **Administración:** gestión de categorías, productos, imágenes, disponibilidad, destacados, eventos, fotos, reservas, pedidos e información del local.
+- **Administración:** gestión de categorías, productos, imágenes, disponibilidad, destacados, fotos, reservas, pedidos e información del local.
 
 Ingresá con el administrador y abrí **Administración**. Creá categorías antes que productos. Los precios se ingresan en pesos; la API y SQLite almacenan centavos enteros. Los productos no se eliminan físicamente: desmarcá Disponible para conservar los pedidos históricos. No se eliminan categorías con productos asociados.
 
-En **Información y delivery**, configurá dirección, horarios, contacto, costo y cobertura. El delivery permanece deshabilitado mientras falten costo o cobertura. La cobertura se informa al cliente; no se calculan distancias ni se valida geográficamente la dirección. Retiro siempre está disponible.
+En **Datos del local**, configurá dirección, horarios, contacto, costo y cobertura. El delivery permanece deshabilitado mientras falten costo o cobertura. La cobertura se informa al cliente; no se calculan distancias ni se valida geográficamente la dirección. Retiro siempre está disponible.
 
 El backend calcula el total y guarda una copia de precios, nombres, dirección y costo de entrega en cada pedido. Si cambia un precio, la disponibilidad o el costo de delivery, la interfaz pide actualizar el carrito y confirmar nuevamente. Un fallo al guardar conserva el carrito.
 
