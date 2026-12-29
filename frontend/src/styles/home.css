@@ -157,7 +157,7 @@
   background: var(--color-surface);
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
-    conic-gradient(from 135deg at top, #000 90deg, #0000 0) bottom / 20px 10px repeat-x;
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / 20px 10px repeat-x;
 }
 
 .ticket > :is(h1, h2) {

@@ -35,7 +35,8 @@ export function NotificationProvider({ children }) {
   const notify = useCallback((message, type = 'success') => {
     setNotifications((items) => items.some((item) => item.message === message)
       ? items
-      : [...items.slice(-3), { id: crypto.randomUUID(), message, type }]);
+      // Un aviso de éxito reemplaza al anterior; los errores quedan a la vista.
+      : [...items.filter((item) => item.type === 'error').slice(-2), { id: crypto.randomUUID(), message, type }]);
   }, []);
 
   return (

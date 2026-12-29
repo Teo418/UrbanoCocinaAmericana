@@ -1,3 +1,20 @@
+# Verificación del frontend
+
+## Rediseño (diciembre de 2026)
+
+La interfaz actual reemplaza la identidad, la portada y la navegación que
+describen las fases anteriores, que quedan más abajo como historial. Los eventos
+ya no aparecen en la web ni en administración; la API los conserva.
+
+Se recorrió en Chromium, sobre la demo sin backend, en claro y oscuro: agregar y
+quitar platos, registro desde el pedido, pedido con delivery, reserva empezada
+sin cuenta, foto, moderación, pedido completado y reserva confirmada. No hubo
+errores de consola ni desbordamiento horizontal a 320, 360, 390, 768, 1000 y
+1280 px, tampoco con nombres muy largos, precios enormes y 99 unidades. Los
+textos superan 6:1 de contraste en ambos modos.
+
+No se probó con lector de pantalla, dispositivos físicos, Firefox ni Safari.
+
 # Fase 6: accesibilidad e integración del frontend
 
 ## Alcance
