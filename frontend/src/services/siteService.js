@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { demoImageUrl, isDemo } from '../demo/mode.js';
 export const listProducts = async (options) =>
   (await apiRequest('productos', options)).map((p) => ({
     ...p,
@@ -31,5 +32,6 @@ export function uploadImage(resource, file, descripcion) {
   return apiRequest(resource, { method: 'POST', body });
 }
 export function imageUrl(name) {
+  if (isDemo()) return demoImageUrl(name);
   return `${(import.meta.env.VITE_API_URL?.trim() || '/api').replace(/\/+$/, '')}/imagenes/${name}`;
 }

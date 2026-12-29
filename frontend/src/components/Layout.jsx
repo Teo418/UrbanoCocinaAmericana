@@ -1,3 +1,5 @@
+import DemoBanner from '../demo/DemoBanner.jsx';
+import { isDemo } from '../demo/mode.js';
 import { AccountLinks } from './Session.jsx';
 import { getConfig } from '../services/siteService.js';
 import { useAsyncResource } from '../utils/useAsyncResource.js';
@@ -105,6 +107,7 @@ export default function Layout({ children, route }) {
       >
         Saltar al contenido
       </a>
+      {isDemo() && <DemoBanner />}
       <header ref={header} className="header" onKeyDown={closeMenuOnEscape}>
         <div className="header__inner container">
           <Brand />

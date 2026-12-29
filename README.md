@@ -26,6 +26,14 @@ Abrí `http://localhost:5173`. La API escucha en el puerto 3001. Los puertos de 
 
 Para reinstalar una copia anterior a las cuentas, detené el backend y ejecutá `npm run db:reset` desde `backend/`. Solicita escribir `REINICIAR`, guarda un respaldo SQLite y conserva las imágenes anteriores en una carpeta de respaldo antes de crear la base vacía. Después recreá el administrador y, si querés, cargá la demo. No se borra información al arrancar. Si actualizás sin reiniciar datos, las reservas anteriores a las cuentas permanecen visibles solo para administración.
 
+## Demo sin backend
+
+La rama `demo` publica en Vercel una versión que corre entera en el navegador. Con `VITE_DEMO_MODE=true`, `apiRequest` usa `frontend/src/demo/demoApi.js` en lugar de la API y guarda los datos en `localStorage`: cada navegador tiene los suyos y no se comparten.
+
+Desde `frontend/`, `npm run dev:demo` la abre en `http://localhost:5173`. Administración de prueba: `admin@urbano.demo` / `urbano-demo`. Los datos de muestra están en `src/demo/seed.js`.
+
+`frontend/vercel.json` fuerza el modo demo en Vercel; no lo lleves a `main` si vas a publicar ahí el sitio real.
+
 ## Funciones
 
 - **Público:** portada con destacados de la API, carta por categoría, galería con ampliación y teclado, y próximos eventos publicados.

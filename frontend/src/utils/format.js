@@ -19,6 +19,9 @@ export function formatPrice(value) {
 export function safeImageUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return '';
   const source = value.trim();
+  // La demo guarda las fotos subidas como data URL.
+  if (import.meta.env.VITE_DEMO_MODE === 'true' && source.startsWith('data:image/jpeg;base64,'))
+    return source;
 
   try {
     const url = new URL(source, globalThis.location?.href || 'http://localhost/');

@@ -85,3 +85,29 @@
 .product .button {
   margin-top: auto;
 }
+
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem 1rem;
+  color: var(--color-background);
+  background: var(--color-accent);
+  font-size: 0.875rem;
+}
+.demo-banner > p {
+  margin: 0;
+}
+.demo-banner > button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

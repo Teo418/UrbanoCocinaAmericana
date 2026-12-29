@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:demo": "VITE_DEMO_MODE=true vite",
+    "build:demo": "VITE_DEMO_MODE=true vite build",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",

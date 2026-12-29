@@ -16,6 +16,11 @@ function httpErrorMessage(status) {
 }
 
 export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
+  if (import.meta.env.VITE_DEMO_MODE === 'true') {
+    const { demoRequest } = await import('../demo/demoApi.js');
+    return demoRequest(path, { method, body, signal });
+  }
+
   const baseUrl = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(
     /\/+$/,
     '',
