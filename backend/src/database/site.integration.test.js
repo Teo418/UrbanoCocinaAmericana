@@ -113,6 +113,7 @@ it('recorrido HTTP: permisos, carta, reservas, pedidos, fotos y eventos', async 
         hora: '20:00',
         cantidadPersonas: 3,
         idCliente: first.data.id,
+        sede: 'Palermo',
       },
     });
     assert.equal(reserva.data.idCliente, second.data.id);
@@ -139,12 +140,15 @@ it('recorrido HTTP: permisos, carta, reservas, pedidos, fotos y eventos', async 
         cantidadPersonas: 4,
         idCliente: first.data.id,
         estado: 'confirmada',
+        sede: 'Belgrano',
       },
     });
     assert.equal(edited.data.estado, 'pendiente');
+    assert.equal(edited.data.sede, 'Belgrano');
     assert.equal(edited.data.idCliente, second.data.id);
     const order = {
       tipoEntrega: 'retiro',
+      sede: 'Palermo',
       costoEntrega: 0,
       total: 1,
       items: [{ idProducto: id, cantidad: 2, precio: 123456 }],
@@ -156,6 +160,17 @@ it('recorrido HTTP: permisos, carta, reservas, pedidos, fotos y eventos', async 
     });
     assert.equal(pedido.status, 201);
     assert.equal(pedido.data.total, 246912);
+    assert.equal(pedido.data.sede, 'Palermo');
+    assert.equal(
+      (
+        await request('/pedidos', {
+          method: 'POST',
+          cookie: b,
+          body: { ...order, sede: 'Inexistente' },
+        })
+      ).status,
+      400,
+    );
     assert.equal(
       (await request('/pedidos/' + pedido.data.id, { cookie: third.cookie }))
         .status,
@@ -201,12 +216,40 @@ it('recorrido HTTP: permisos, carta, reservas, pedidos, fotos y eventos', async 
       cookie: a,
       body: {
         nombre: 'Urbano',
-        direccion: 'Local',
         horarios: '12 a 00',
+        happyHour: '',
         costoDelivery: 10000,
         cobertura: 'Demostración',
       },
     });
+    const config = await request('/configuracion');
+    assert.equal(config.data.happyHour, '');
+    assert.deepEqual(
+      config.data.sedes.map((s) => s.nombre),
+      ['Villa Urquiza', 'Palermo', 'Belgrano'],
+    );
+    const sede = { nombre: 'Caballito', direccion: 'Calle 1' };
+    const sedes = (method, body, { cookie = a, id = '' } = {}) =>
+      request(`/sedes${id && `/${id}`}`, { method, cookie, body });
+    assert.equal((await sedes('POST', sede, { cookie: b })).status, 403);
+    const { data: nueva } = await sedes('POST', sede);
+    assert.equal((await sedes('POST', sede)).status, 409);
+    const editada = await sedes(
+      'PUT',
+      { ...sede, direccion: 'Calle 2' },
+      { id: nueva.id },
+    );
+    assert.equal(editada.data.direccion, 'Calle 2');
+    assert.equal((await sedes('PUT', { ...sede, nombre: 'Otra' }, { id: 999 })).status, 404);
+    for (const { id: other } of config.data.sedes)
+      assert.equal(
+        (await sedes('DELETE', undefined, { id: other })).status,
+        200,
+      );
+    assert.equal(
+      (await sedes('DELETE', undefined, { id: nueva.id })).status,
+      409,
+    );
     const delivery = await request('/pedidos', {
       method: 'POST',
       cookie: b,
@@ -219,6 +262,7 @@ it('recorrido HTTP: permisos, carta, reservas, pedidos, fotos y eventos', async 
       },
     });
     assert.equal(delivery.data.total, 160000);
+    assert.equal(delivery.data.sede, '');
     await request('/pedidos/' + pedido.data.id, {
       method: 'PUT',
       cookie: b,

@@ -3,13 +3,13 @@ import Icon from '../components/Icon.jsx';
 import Place from '../components/Place.jsx';
 import ReservaPanel from '../components/ReservaPanel.jsx';
 import { getConfig } from '../services/siteService.js';
-import { business } from '../utils/content.js';
-import { heroPhoto } from '../utils/media.js';
+import { business, sedeNames } from '../utils/content.js';
+import { happyHourPhoto, heroPhoto } from '../utils/media.js';
 import { useAsyncResource } from '../utils/useAsyncResource.js';
 
 export default function HomePage() {
   const { data: info } = useAsyncResource(getConfig);
-  const address = info?.direccion || business.address;
+  const sedes = info?.sedes || business.sedes;
   const hours = info?.horarios || business.hours;
 
   return (
@@ -30,7 +30,7 @@ export default function HomePage() {
             <ul className="facts">
               <li>
                 <Icon name="pin" />
-                {address}
+                {sedeNames(sedes)}
               </li>
               <li>
                 <Icon name="clock" />
@@ -51,6 +51,24 @@ export default function HomePage() {
       <section className="section" aria-labelledby="carta-title">
         <Carta />
       </section>
+      {info?.happyHour && (
+        <section className="happy container" aria-labelledby="happy-title">
+          <img
+            src={happyHourPhoto.src}
+            alt={happyHourPhoto.alt}
+            width={happyHourPhoto.width}
+            height={happyHourPhoto.height}
+            loading="lazy"
+          />
+          <div className="happy__text">
+            <h2 id="happy-title">2x1 Happy Hour</h2>
+            <p>{info.happyHour}</p>
+            <p className="happy__note">
+              Es para tomar en el local: no se descuenta en los pedidos online.
+            </p>
+          </div>
+        </section>
+      )}
       <section className="booking" aria-labelledby="booking-title">
         <div className="container booking__grid">
           <div>
@@ -60,7 +78,7 @@ export default function HomePage() {
           <ReservaPanel />
         </div>
       </section>
-      <Place address={address} hours={hours} contact={info?.contacto} />
+      <Place sedes={sedes} hours={hours} contact={info?.contacto} />
     </>
   );
 }

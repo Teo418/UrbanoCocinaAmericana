@@ -12,6 +12,7 @@ const valid = {
   hora: '21:30',
   cantidadPersonas: 2,
   idCliente: 12,
+  sede: 'Palermo',
 };
 let database;
 let repository;

@@ -17,7 +17,7 @@ acentuados del español. Sus licencias SIL Open Font License se conservan en
 
 ## Material del local
 
-`logo-urbano.webp` y `ribs-tacos-burgers.webp` salen de la carta en PDF que el
+`logo-urbano.webp`, `ribs-tacos-burgers.webp` y `happy-hour.webp` salen de la carta en PDF que el
 local comparte en Google Drive. Al logo se le quitó el fondo. Confirmar con el
 local que se pueden usar en la web antes de publicarla.
 

@@ -1,4 +1,5 @@
 import { all, one, run, transaction } from '../repositories/siteRepository.js';
+import { checkSede } from './sedeService.js';
 import { fail, integer, choice, text } from '../utils/validation.js';
 export function createOrder(user, body) {
   return transaction(() => {
@@ -11,6 +12,7 @@ export function createOrder(user, body) {
       fail('El delivery todavía no está configurado.');
     const address =
       type === 'delivery' ? text(body.direccion, 'la dirección', 500) : '';
+    const sede = type === 'retiro' ? checkSede(body.sede) : '';
     if (
       !Array.isArray(body.items) ||
       !body.items.length ||
@@ -49,11 +51,12 @@ export function createOrder(user, body) {
     integer(total, 'el total', 0);
     const id = Number(
       run(
-        'INSERT INTO pedidos(idCliente,fechaHora,tipoEntrega,direccion,costoEntrega,total) VALUES(?,?,?,?,?,?)',
+        'INSERT INTO pedidos(idCliente,fechaHora,tipoEntrega,direccion,sede,costoEntrega,total) VALUES(?,?,?,?,?,?,?)',
         user.id,
         new Date().toISOString(),
         type,
         address,
+        sede,
         fee,
         total,
       ).lastInsertRowid,

@@ -69,6 +69,7 @@ router.put(
       fecha: req.body.fecha,
       hora: req.body.hora,
       cantidadPersonas: req.body.cantidadPersonas,
+      sede: req.body.sede ?? r.sede,
       estado: 'pendiente',
       idCliente: req.user.id,
     });

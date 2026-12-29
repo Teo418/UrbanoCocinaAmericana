@@ -10,6 +10,10 @@ function isPositiveInteger(value) {
 export function validateReserva(values = {}, { allowPast = false } = {}) {
   const errors = {};
 
+  if (!values.sede) {
+    errors.sede = 'Elegí a qué sede vas.';
+  }
+
   if (!values.fecha) {
     errors.fecha = 'Elegí una fecha.';
   } else if (!parseDateInput(values.fecha)) {
@@ -40,6 +44,7 @@ export function validateReserva(values = {}, { allowPast = false } = {}) {
 // Usar después de validar. Sólo se envían campos editables del formulario.
 export function toReservaPayload(values) {
   return {
+    sede: values.sede,
     fecha: values.fecha,
     hora: values.hora.slice(0, 5),
     cantidadPersonas: Number(values.cantidadPersonas),

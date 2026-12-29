@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toReservaPayload, validateReserva } from './reservaValidation.js';
 import { stateLabel } from './content.js';
 
-const values = { fecha: '2026-10-27', hora: '20:30', cantidadPersonas: '2', idCliente: '4' };
+const values = { sede: 'Palermo', fecha: '2026-10-27', hora: '20:30', cantidadPersonas: '2', idCliente: '4' };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -20,7 +20,7 @@ describe('Validación de reservas', () => {
   });
 
   it('informa todos los campos obligatorios faltantes', () => {
-    expect(Object.keys(validateReserva())).toEqual(['fecha', 'hora', 'cantidadPersonas', 'idCliente']);
+    expect(Object.keys(validateReserva())).toEqual(['sede', 'fecha', 'hora', 'cantidadPersonas', 'idCliente']);
   });
 
   it('impide una fecha pasada al crear pero permite editar una reserva histórica', () => {
@@ -57,6 +57,7 @@ describe('Validación de reservas', () => {
 
   it('convierte números y excluye el id y campos ajenos al formulario', () => {
     expect(toReservaPayload({ ...values, id: 99, extra: 'no enviar' })).toEqual({
+      sede: 'Palermo',
       fecha: '2026-10-27',
       hora: '20:30',
       cantidadPersonas: 2,

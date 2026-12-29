@@ -112,6 +112,7 @@ export default function AdminPage() {
           ['productos', 'Platos'],
           ['categorias', 'Categorías'],
           ['fotos', pending ? `Fotos (${pending} sin revisar)` : 'Fotos'],
+          ['sedes', 'Sedes'],
           ['local', 'Datos del local'],
         ].map(([value, label]) => (
           <button
@@ -214,7 +215,20 @@ export default function AdminPage() {
           ))}
         </div>
       </section>}
-      {tab === 'local' && <section className="admin-section">
+      {tab === 'sedes' && <AdminEditor
+        title="Sedes"
+        singular="sede"
+        resource="sedes"
+        rows={d.config.sedes}
+        fields={[
+          { name: 'nombre', label: 'Nombre o barrio', maxLength: 200 },
+          { name: 'direccion', label: 'Dirección', maxLength: 500 },
+        ]}
+        defaults={{ nombre: '', direccion: '' }}
+        canDelete
+        onSaved={r.reload}
+      />}
+      {tab === 'local' && <section className="admin-section admin-section--centered">
         <h2>Datos del local</h2>
         <form
           key={JSON.stringify(d.config)}
@@ -223,9 +237,14 @@ export default function AdminPage() {
         >
           {[
             { name: 'nombre', label: 'Nombre del local' },
-            { name: 'direccion', label: 'Dirección' },
             { name: 'horarios', label: 'Horarios' },
             { name: 'contacto', label: 'Contacto', optional: true },
+            {
+              name: 'happyHour',
+              label: 'Happy hour 2x1',
+              hint: 'Días, horario y tragos. Dejalo vacío para no mostrarlo.',
+              optional: true,
+            },
             {
               name: 'cobertura',
               label: 'Cobertura de delivery',

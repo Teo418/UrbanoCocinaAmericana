@@ -98,6 +98,11 @@
   margin-top: 1rem;
 }
 
+.admin-section--centered {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
 .admin-list {
   margin: 1rem 0 0;
   padding: 0;

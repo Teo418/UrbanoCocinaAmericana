@@ -295,6 +295,33 @@
   display: none;
 }
 
+.happy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 3rem;
+  margin-bottom: 4.5rem;
+}
+
+.happy img {
+  width: 100%;
+  height: auto;
+}
+
+.happy h2 {
+  color: var(--color-heading);
+}
+
+.happy p {
+  margin: 0.75rem 0 0;
+  font-size: 1.25rem;
+}
+
+.happy .happy__note {
+  color: var(--color-muted);
+  font-size: 1rem;
+}
+
 .booking {
   padding-block: 4rem;
   color: var(--color-on-brand);
@@ -495,6 +522,16 @@
     height: auto;
     aspect-ratio: 3 / 2;
     margin-bottom: 0.25rem;
+  }
+
+  .happy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 3rem;
+  }
+
+  .happy p {
+    font-size: 1.1rem;
   }
 
   .booking {

@@ -57,7 +57,7 @@ export default function ReservaPanel({ id }) {
   useEffect(() => {
     if (saved) successHeading.current?.focus();
     else if (previousSaved.current)
-      panel.current?.querySelector('input')?.focus();
+      panel.current?.querySelector('select, input')?.focus();
     previousSaved.current = !!saved;
   }, [saved]);
 

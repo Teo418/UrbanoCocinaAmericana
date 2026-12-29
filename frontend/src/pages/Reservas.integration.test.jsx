@@ -18,11 +18,18 @@ vi.mock('../components/Session.jsx', () => ({
 }));
 vi.mock('../services/siteService.js', async (original) => ({
   ...(await original()),
-  getConfig: async () => ({ direccion: 'Local', horarios: '12 a 00' }),
+  getConfig: async () => ({
+    sedes: [
+      { id: 1, nombre: 'Villa Urquiza', direccion: 'Calle 1' },
+      { id: 2, nombre: 'Palermo', direccion: 'Calle 2' },
+    ],
+    horarios: '12 a 00',
+  }),
 }));
 
 const example = {
   id: 1,
+  sede: 'Palermo',
   fecha: '2099-12-20',
   hora: '21:30',
   cantidadPersonas: 2,
@@ -74,6 +81,7 @@ function start(path = '/reservar') {
 
 function fill(values = {}) {
   const fields = {
+    Sede: 'Palermo',
     Fecha: '2099-12-20',
     Hora: '21:30',
     Personas: '3',
@@ -107,8 +115,8 @@ describe('Alta y edición de reservas desde la interfaz', () => {
   it('valida campos, asocia errores y enfoca el primero sin enviar una petición', () => {
     start();
     submit();
+    expect(screen.getByLabelText(/^Sede/)).toHaveFocus();
     const hora = screen.getByLabelText(/^Hora/);
-    expect(hora).toHaveFocus();
     expect(hora).toHaveAttribute('aria-invalid', 'true');
     expect(hora).toHaveAccessibleDescription(
       'Ingresá una hora válida en formato HH:mm.',
@@ -131,6 +139,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     expect(screen.getByText('#1')).toBeVisible();
     expect(screen.getByText(/Falta que el local la confirme/)).toBeVisible();
     expect(JSON.parse(requests('POST')[0][1].body)).toEqual({
+      sede: 'Palermo',
       fecha: '2099-12-20',
       hora: '21:30',
       cantidadPersonas: 3,
@@ -146,7 +155,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     expect(
       screen.queryByLabelText(/^Número de cliente/),
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^Fecha/)).toHaveFocus();
+    expect(screen.getByLabelText(/^Sede/)).toHaveFocus();
     expect(requests('POST')).toHaveLength(1);
   });
 
@@ -208,6 +217,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     const [url, options] = requests('PUT')[0];
     expect(url).toBe('/api/reservas/1');
     expect(JSON.parse(options.body)).toEqual({
+      sede: 'Palermo',
       fecha: '2000-01-01',
       hora: '21:30',
       cantidadPersonas: 2,
@@ -285,11 +295,16 @@ describe('Consulta y eliminación de reservas', () => {
     records = [
       { ...example },
       { ...example, id: 2, fecha: '2099-12-21', estado: 'confirmada' },
-      { ...example, id: 3, idCliente: 8 },
+      { ...example, id: 3, idCliente: 8, sede: 'Belgrano' },
     ];
     start('/reservas');
     await screen.findByRole('table');
     const calls = fetch.mock.calls.length;
+    fireEvent.change(screen.getByLabelText('Sede'), {
+      target: { value: 'Belgrano' },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('1 reserva de 3');
+    fireEvent.change(screen.getByLabelText('Sede'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Número de reserva o cliente'), {
       target: { value: '#12' },
     });

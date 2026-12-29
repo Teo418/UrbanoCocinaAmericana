@@ -24,6 +24,7 @@ const valid = {
   hora: '21:30',
   cantidadPersonas: 2,
   idCliente: 1,
+  sede: 'Palermo',
 };
 const badRequest = (error) => error.statusCode === 400;
 
@@ -70,6 +71,8 @@ describe('Validación y CRUD de reservas', () => {
     { ...valid, cantidadPersonas: '1e2' },
     { ...valid, idCliente: 0 },
     { ...valid, estado: 'desconocido' },
+    { ...valid, sede: '' },
+    { ...valid, sede: 'Inexistente' },
   ]) {
     it(`rechaza datos inválidos sin crear registros: ${JSON.stringify(body)}`, () => {
       assert.throws(() => reservas.crear(body), badRequest);
@@ -87,6 +90,7 @@ describe('Validación y CRUD de reservas', () => {
       { hora: '99:00' },
       { idCliente: false },
       { estado: 'inexistente' },
+      { sede: 'Inexistente' },
       null,
       [],
     ]) {
@@ -100,6 +104,19 @@ describe('Validación y CRUD de reservas', () => {
     assert.equal(updated.fecha, '2000-01-01');
     assert.equal(updated.id, snapshot.id);
     assert.equal(Object.hasOwn(updated, 'campoExtra'), false);
+  });
+
+  it('conserva la sede de una reserva aunque después se elimine', () => {
+    const db = getDatabase();
+    db.exec("INSERT INTO sedes(nombre,direccion) VALUES('Temporal','Calle 1')");
+    const { id } = reservas.crear({ ...valid, sede: 'Temporal' });
+    db.exec("DELETE FROM sedes WHERE nombre='Temporal'");
+    const updated = reservas.actualizar(id, { estado: 'confirmada' });
+    assert.equal(updated.sede, 'Temporal');
+    assert.throws(
+      () => reservas.crear({ ...valid, sede: 'Temporal' }),
+      badRequest,
+    );
   });
 
   it('acepta fechas bisiestas reales e ignora campos ajenos al recurso', () => {

@@ -57,6 +57,7 @@ export default function ReservasPage() {
   const [search, setSearch] = useState('');
   const [date, setDate] = useState('');
   const [status, setStatus] = useState('');
+  const [sede, setSede] = useState('');
   const [detailId, setDetailId] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -69,6 +70,9 @@ export default function ReservasPage() {
       focusAfterDelete.current = false;
     }
   }, [toDelete]);
+  const sedes = [
+    ...new Set((data || []).map((item) => item.sede).filter(Boolean)),
+  ].sort();
   const rows = useMemo(() => {
     const query = search.trim().replace(/^#/, '');
     return (data || [])
@@ -76,6 +80,7 @@ export default function ReservasPage() {
         (item) =>
           (!date || item.fecha === date) &&
           (!status || item.estado === status) &&
+          (!sede || item.sede === sede) &&
           (!query ||
             String(item.id) === query ||
             String(item.idCliente) === query),
@@ -83,13 +88,14 @@ export default function ReservasPage() {
       .sort((a, b) =>
         `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`),
       );
-  }, [data, date, status, search]);
-  const hasFilters = !!(search || date || status);
+  }, [data, date, status, sede, search]);
+  const hasFilters = !!(search || date || status || sede);
 
   function clearFilters() {
     setSearch('');
     setDate('');
     setStatus('');
+    setSede('');
   }
 
   async function remove() {
@@ -177,6 +183,16 @@ export default function ReservasPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
+        <Field
+          label="Sede"
+          value={sede}
+          onChange={(event) => setSede(event.target.value)}
+        >
+          <option value="">Todas las sedes</option>
+          {sedes.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </Field>
         <Field
           label="Fecha"
           type="date"

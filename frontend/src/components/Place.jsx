@@ -7,7 +7,7 @@ import Icon from './Icon.jsx';
 import { useErrorNotification } from './Notifications.jsx';
 import ResourceState from './ResourceState.jsx';
 
-export default function Place({ address, hours, contact }) {
+export default function Place({ sedes, hours, contact }) {
   const photos = useAsyncResource(listPhotos);
   useErrorNotification(photos.error);
   const shared = (photos.data || [])
@@ -33,16 +33,21 @@ export default function Place({ address, hours, contact }) {
             <p>{business.about}</p>
           </div>
           <ul className="facts">
-            <li>
-              <Icon name="pin" />
-              <span>
-                {address}
-                <br />
-                <a href={mapsUrl(address)} target="_blank" rel="noreferrer">
-                  Cómo llegar
-                </a>
-              </span>
-            </li>
+            {sedes.map((sede) => (
+              <li key={sede.id}>
+                <Icon name="pin" />
+                <span>
+                  <strong>{sede.nombre}</strong>
+                  <br />
+                  {sede.direccion}
+                  <br />
+                  <a href={mapsUrl(sede)} target="_blank" rel="noreferrer">
+                    Cómo llegar{' '}
+                    <span className="sr-only">a {sede.nombre}</span>
+                  </a>
+                </span>
+              </li>
+            ))}
             <li>
               <Icon name="clock" />
               {hours}

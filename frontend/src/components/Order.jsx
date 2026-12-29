@@ -4,12 +4,12 @@ import {
   listProducts,
   saveResource,
 } from '../services/siteService.js';
-import { business } from '../utils/content.js';
 import { formatPrice } from '../utils/format.js';
 import { useAsyncResource } from '../utils/useAsyncResource.js';
 import Button from './Button.jsx';
 import { useCart } from './Cart.jsx';
 import Field from './Field.jsx';
+import SedeField from './SedeField.jsx';
 import { useErrorNotification, useNotifications } from './Notifications.jsx';
 import ResourceState from './ResourceState.jsx';
 import { useSession } from './Session.jsx';
@@ -33,6 +33,12 @@ export default function Order({ level = 2 }) {
     !!config.data.cobertura?.trim();
   const delivery = canDeliver && cart.delivery.type === 'delivery';
   const fee = delivery ? config.data.costoDelivery : 0;
+
+  const sedes = config.data?.sedes || [];
+  const sede =
+    sedes.length === 1
+      ? sedes[0].nombre
+      : sedes.find(({ nombre }) => nombre === cart.delivery.sede)?.nombre || '';
 
   async function refresh() {
     setBusy(true);
@@ -64,6 +70,7 @@ export default function Order({ level = 2 }) {
       const order = await saveResource('pedidos', {
         tipoEntrega: delivery ? 'delivery' : 'retiro',
         direccion: delivery ? cart.delivery.address : '',
+        sede: delivery ? '' : sede,
         costoEntrega: fee,
         items: cart.items.map((item) => ({
           idProducto: item.id,
@@ -166,10 +173,19 @@ export default function Order({ level = 2 }) {
                   </p>
                 </>
               ) : (
-                <p className="ticket__note">
-                  Lo retirás en {config.data.direccion || business.address}.
-                  {!canDeliver && ' Por ahora no hay delivery.'}
-                </p>
+                <SedeField
+                  label="¿Dónde lo retirás?"
+                  hint={canDeliver ? undefined : 'Por ahora no hay delivery.'}
+                  sedes={sedes}
+                  value={sede}
+                  disabled={busy}
+                  onChange={(event) =>
+                    cart.setDelivery({
+                      ...cart.delivery,
+                      sede: event.target.value,
+                    })
+                  }
+                />
               )}
               <p className="ticket__line ticket__total">
                 <span>Total</span>

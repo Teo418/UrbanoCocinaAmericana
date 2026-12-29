@@ -1,7 +1,7 @@
 import Icon from '../components/Icon.jsx';
 import ReservaPanel from '../components/ReservaPanel.jsx';
 import { getConfig } from '../services/siteService.js';
-import { business } from '../utils/content.js';
+import { business, sedeNames } from '../utils/content.js';
 import { useAsyncResource } from '../utils/useAsyncResource.js';
 
 export default function ReservaPage({ id }) {
@@ -14,7 +14,7 @@ export default function ReservaPage({ id }) {
         <ul className="facts">
           <li>
             <Icon name="pin" />
-            {info?.direccion || business.address}
+            {sedeNames(info?.sedes || business.sedes)}
           </li>
           <li>
             <Icon name="clock" />
