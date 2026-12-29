@@ -63,7 +63,7 @@
   font-size: 1.125rem;
 }
 
-.nav a[aria-current], .tool[aria-current] {
+.nav a[aria-current], .tool[aria-current]:not(.tool--active) {
   text-decoration: underline;
   text-decoration-color: var(--color-heading);
   text-decoration-thickness: 3px;
@@ -195,11 +195,11 @@
 
 @media (max-width: 700px) {
   .header__inner {
-    gap: 0 0.5rem;
+    gap: 0 0.25rem;
   }
 
   .brand img {
-    width: 60px;
+    width: 56px;
   }
 
   .nav, .header__tools {
@@ -207,7 +207,21 @@
   }
 
   .nav a, .tool {
-    padding-inline: 0.45rem;
+    padding-inline: 0.35rem;
+  }
+
+  /* El número va sobre el ícono para que todo entre en una fila */
+  .tool--active {
+    position: relative;
+  }
+
+  .tool__count {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.3rem;
+    min-width: 1.3rem;
+    font-size: 0.75rem;
+    line-height: 1.3rem;
   }
 
   .nav a {
