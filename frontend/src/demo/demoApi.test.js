@@ -18,10 +18,12 @@ const futureReservation = {
   fecha: '2999-01-10',
   hora: '21:00',
   cantidadPersonas: 2,
+  sede: 'Palermo',
 };
 const orderFor = (product, extra = {}) => ({
   tipoEntrega: 'retiro',
   direccion: '',
+  sede: 'Belgrano',
   costoEntrega: 0,
   items: [{ idProducto: product.id, cantidad: 2, precio: product.precio }],
   ...extra,
@@ -49,6 +51,43 @@ describe('Demo sin backend', () => {
     expect(await apiRequest('eventos')).toEqual([]);
     expect((await apiRequest('configuracion')).costoDelivery).toBeGreaterThan(0);
     expect(await apiRequest('auth/me')).toBeNull();
+  });
+
+  it('pide una sede válida, la administra y conserva el historial', async () => {
+    await post('auth/registro', customer);
+    const [product] = await apiRequest('productos');
+    for (const sede of ['', 'Inexistente']) {
+      await expect(
+        post('pedidos', orderFor(product, { sede })),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        post('reservas', { ...futureReservation, sede }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    const { id, sede } = await post('reservas', futureReservation);
+    expect(sede).toBe('Palermo');
+    await expect(
+      post('sedes', { nombre: 'Otra', direccion: 'Calle 1' }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    await post('auth/login', DEMO_ADMIN);
+    const { sedes } = await apiRequest('configuracion');
+    expect(sedes.map((s) => s.nombre)).toEqual([
+      'Villa Urquiza',
+      'Palermo',
+      'Belgrano',
+    ]);
+    const added = await post('sedes', { nombre: 'Otra', direccion: 'Calle 1' });
+    await expect(
+      put(`sedes/${added.id}`, { nombre: 'Belgrano', direccion: 'Calle 1' }),
+    ).rejects.toMatchObject({ status: 409 });
+    for (const venue of sedes) await del(`sedes/${venue.id}`);
+    await expect(del(`sedes/${added.id}`)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(
+      await put(`reservas/${id}`, { estado: 'confirmada' }),
+    ).toMatchObject({ sede: 'Palermo', estado: 'confirmada' });
   });
 
   it('exige sesión para pedir, reservar y consultar', async () => {

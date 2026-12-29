@@ -1,4 +1,5 @@
 import { toDateInput } from '../utils/dates.js';
+import { business } from '../utils/content.js';
 import { carta } from './carta.js';
 
 // Cuenta pública de prueba: solo existe en la demo y no da acceso a nada real.
@@ -55,11 +56,12 @@ export function createSeed() {
       pedidos: 1,
       detalles: 2,
       reservas: 1,
+      sedes: business.sedes.length,
       eventos: 0,
       fotos: 0,
     },
     usuarios: [
-      { id: 1, nombre: 'Administración', telefono: '-', email: DEMO_ADMIN.email, rol: 'admin' },
+      { id: 1, nombre: 'Administrador', telefono: '-', email: DEMO_ADMIN.email, rol: 'admin' },
       { id: 2, nombre: 'Cliente de ejemplo', telefono: '-', email: 'cliente@urbano.demo', rol: 'cliente' },
     ],
     categorias: categorias.map((nombre, index) => ({ id: index + 1, nombre })),
@@ -71,6 +73,7 @@ export function createSeed() {
         fechaHora: new Date().toISOString(),
         tipoEntrega: 'retiro',
         direccion: '',
+        sede: 'Villa Urquiza',
         costoEntrega: 0,
         total: pedido.reduce((sum, item) => sum + item.subtotal, 0),
         estado: 'pendiente',
@@ -78,18 +81,20 @@ export function createSeed() {
       },
     ],
     reservas: [
-      { id: 1, fecha: daysFromNow(3), hora: '21:00', cantidadPersonas: 4, estado: 'pendiente', idCliente: 2 },
+      { id: 1, fecha: daysFromNow(3), hora: '21:00', cantidadPersonas: 4, estado: 'pendiente', idCliente: 2, sede: 'Palermo' },
     ],
+    sedes: business.sedes.map((sede) => ({ ...sede })),
     eventos: [],
     fotos: [],
     configuracion: {
       id: 1,
       nombre: 'Urbano Cocina Americana',
-      direccion: 'Av. Triunvirato',
       horarios: 'Lunes a domingos · 12:00 a 00:00',
       contacto: '',
+      // De la carta impresa del local.
+      happyHour: 'Todos los días hasta las 23:00: Aperol Spritz, Gin Tonic, Tinto de Verano, Campari Orange y Vermut Rosso.',
       costoDelivery: 200000,
-      cobertura: 'Hasta 3 km del local (dato de ejemplo)',
+      cobertura: 'Hasta 3 km de cada sede (dato de ejemplo)',
     },
   };
 }

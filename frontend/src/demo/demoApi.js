@@ -201,6 +201,21 @@ function categoryName(db, body, id) {
   return nombre;
 }
 
+function checkSede(db, nombre) {
+  if (!db.sedes.some((sede) => sede.nombre === nombre))
+    fail('Elegí una de nuestras sedes.');
+  return nombre;
+}
+
+function sedeValues(db, body, id) {
+  const nombre = text(body.nombre, 'el nombre de la sede');
+  if (db.sedes.some((s) => s.nombre === nombre && s.id !== Number(id)))
+    fail('Ya hay una sede con ese nombre.', 409);
+  return { nombre, direccion: text(body.direccion, 'la dirección', 500) };
+}
+
+const configuration = (db) => ({ ...db.configuracion, sedes: db.sedes });
+
 function createOrder(db, user, body) {
   const tipoEntrega = choice(body.tipoEntrega, ['retiro', 'delivery']);
   const delivery = tipoEntrega === 'delivery';
@@ -208,6 +223,7 @@ function createOrder(db, user, body) {
   if (delivery && (config.costoDelivery === null || !config.cobertura.trim()))
     fail('El delivery todavía no está configurado.');
   const direccion = delivery ? text(body.direccion, 'la dirección', 500) : '';
+  const sede = delivery ? '' : checkSede(db, body.sede);
   if (
     !Array.isArray(body.items) ||
     !body.items.length ||
@@ -252,6 +268,7 @@ function createOrder(db, user, body) {
     fechaHora: new Date().toISOString(),
     tipoEntrega,
     direccion,
+    sede,
     costoEntrega,
     total,
     estado: 'pendiente',
@@ -264,7 +281,11 @@ function createOrder(db, user, body) {
   return order;
 }
 
-function reservationValues(db, body, { allowPast = false } = {}) {
+function reservationValues(
+  db,
+  body,
+  { allowPast = false, currentSede } = {},
+) {
   const cantidadPersonas = Number(body.cantidadPersonas);
   const idCliente = Number(body.idCliente);
   if (
@@ -284,6 +305,11 @@ function reservationValues(db, body, { allowPast = false } = {}) {
     cantidadPersonas,
     estado: body.estado,
     idCliente,
+    // Una reserva existente conserva su sede aunque ya no esté en la lista.
+    sede:
+      currentSede !== undefined && body.sede === currentSede
+        ? currentSede
+        : checkSede(db, body.sede),
   };
 }
 
@@ -310,13 +336,18 @@ function updateReservation(db, user, reservation, body) {
         fecha: body.fecha,
         hora: body.hora,
         cantidadPersonas: body.cantidadPersonas,
+        sede: body.sede ?? reservation.sede,
         estado: 'pendiente',
       };
     }
   }
   return Object.assign(
     reservation,
-    reservationValues(db, { ...reservation, ...changes }, { allowPast: true }),
+    reservationValues(
+      db,
+      { ...reservation, ...changes },
+      { allowPast: true, currentSede: reservation.sede },
+    ),
   );
 }
 
@@ -384,12 +415,11 @@ function handle(db, { method, resource, id, action, query, body, image }) {
       return { imagen: image };
 
     case 'GET configuracion':
-      return db.configuracion;
+      return configuration(db);
     case 'PUT configuracion':
       requireAdmin();
-      return Object.assign(db.configuracion, {
+      Object.assign(db.configuracion, {
         nombre: text(body.nombre, 'el nombre'),
-        direccion: text(body.direccion, 'la dirección', 500),
         horarios: text(body.horarios, 'los horarios', 500),
         contacto: String(body.contacto || '').slice(0, 500),
         costoDelivery:
@@ -399,7 +429,27 @@ function handle(db, { method, resource, id, action, query, body, image }) {
         cobertura: String(body.cobertura || '')
           .trim()
           .slice(0, 500),
+        happyHour: String(body.happyHour || '')
+          .trim()
+          .slice(0, 500),
       });
+      return configuration(db);
+
+    case 'POST sedes':
+      requireAdmin();
+      return insert(db, 'sedes', sedeValues(db, body));
+    case 'PUT sedes/:id':
+      requireAdmin();
+      return Object.assign(
+        find(db, 'sedes', id, 'Sede no encontrada.'),
+        sedeValues(db, body, id),
+      );
+    case 'DELETE sedes/:id':
+      requireAdmin();
+      find(db, 'sedes', id, 'Sede no encontrada.');
+      if (db.sedes.length === 1)
+        fail('Tiene que quedar al menos una sede.', 409);
+      return remove(db, 'sedes', id, 'Sede no encontrada.');
 
     case 'GET pedidos':
       requireUser();
