@@ -73,7 +73,7 @@ export default function HomePage() {
         <div className="container booking__grid">
           <div>
             <h2 id="booking-title">Reservá tu mesa</h2>
-            <p>Elegí día, hora y cuántos son. El local te confirma la reserva.</p>
+            <p>Elegí sede, día, hora y cuántos son. El local te confirma la reserva.</p>
           </div>
           <ReservaPanel />
         </div>
