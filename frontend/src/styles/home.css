@@ -345,10 +345,13 @@
 
 .place__intro {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  align-items: end;
-  gap: 1.5rem 3rem;
-  margin-bottom: 2rem;
+  gap: 1.75rem;
+  margin-bottom: 2.5rem;
+}
+
+.place .facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.25rem 2rem;
 }
 
 .place__intro p {
@@ -536,10 +539,6 @@
 
   .booking {
     padding-block: 2.5rem;
-  }
-
-  .place__intro {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .gallery__strip img {
