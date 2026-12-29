@@ -73,6 +73,7 @@ export default function OrdersPage() {
                   timeStyle: 'short',
                 })}
                 , {p.tipoEntrega}
+                {p.sede && ` en ${p.sede}`}
               </p>
             </div>
             <strong className="record__price">
@@ -119,7 +120,7 @@ export default function OrdersPage() {
             <p>
               {detail.tipoEntrega === 'delivery'
                 ? detail.direccion
-                : 'Retiro en el local'}
+                : `Retiro en ${detail.sede || 'el local'}`}
             </p>
             <ul className="detail-lines">
               {detail.items.map((i) => (

@@ -6,17 +6,23 @@ import {
   validateReserva,
   toReservaPayload,
 } from '../utils/reservaValidation.js';
-import { reservaStates, stateLabel } from '../utils/content.js';
+import { getConfig } from '../services/siteService.js';
+import { business, reservaStates, stateLabel } from '../utils/content.js';
+import { useAsyncResource } from '../utils/useAsyncResource.js';
 import { useNotifications } from './Notifications.jsx';
 import Field from './Field.jsx';
 import Button from './Button.jsx';
+import SedeField from './SedeField.jsx';
 
 export default function ReservaForm({ initialValues, onSubmit, busy }) {
   const { user, loading } = useSession();
   const admin = user?.rol === 'admin';
   const editing = !!initialValues;
+  const { data: info } = useAsyncResource(getConfig);
+  const sedes = info?.sedes || business.sedes;
   const [draft] = useState(() => (editing ? null : readDraft()));
-  const [values, setValues] = useState(() => ({
+  const [fields, setValues] = useState(() => ({
+    sede: initialValues?.sede || draft?.sede || '',
     fecha: initialValues?.fecha || draft?.fecha || toDateInput(),
     hora: initialValues?.hora?.slice(0, 5) || draft?.hora || '',
     cantidadPersonas: String(
@@ -24,6 +30,11 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
     ),
     ...(editing && admin && { estado: initialValues.estado || 'pendiente' }),
   }));
+  // Con una sola sede no hay nada que elegir.
+  const values = {
+    ...fields,
+    sede: fields.sede || (sedes.length === 1 ? sedes[0].nombre : ''),
+  };
   const [errors, setErrors] = useState({});
   const form = useRef(null);
   const { notify } = useNotifications();
@@ -92,6 +103,12 @@ export default function ReservaForm({ initialValues, onSubmit, busy }) {
         </p>
       )}
       <div className="form-grid">
+        <SedeField
+          label="Sede"
+          className="field--full"
+          sedes={sedes}
+          {...fieldProps('sede')}
+        />
         <Field
           label="Fecha"
           type="date"

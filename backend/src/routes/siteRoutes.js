@@ -9,6 +9,7 @@ import {
   requireAdmin,
 } from '../services/authService.js';
 import { createOrder, getOrder } from '../services/orderService.js';
+import { listSedes } from '../services/sedeService.js';
 import {
   fail,
   text,
@@ -232,9 +233,13 @@ router.post(
     ok(res, { imagen: file });
   }),
 );
+const configuracion = () => ({
+  ...one('SELECT * FROM configuracion'),
+  sedes: listSedes(),
+});
 router.get(
   '/configuracion',
-  route((req, res) => ok(res, one('SELECT * FROM configuracion'))),
+  route((req, res) => ok(res, configuracion())),
 );
 router.put(
   '/configuracion',
@@ -246,17 +251,64 @@ router.put(
         ? null
         : integer(b.costoDelivery, 'el costo de entrega', 0);
     run(
-      'UPDATE configuracion SET nombre=?,direccion=?,horarios=?,contacto=?,costoDelivery=?,cobertura=? WHERE id=1',
+      'UPDATE configuracion SET nombre=?,horarios=?,contacto=?,costoDelivery=?,cobertura=?,happyHour=? WHERE id=1',
       text(b.nombre, 'el nombre'),
-      text(b.direccion, 'la dirección', 500),
       text(b.horarios, 'los horarios', 500),
       String(b.contacto || '').slice(0, 500),
       fee,
       String(b.cobertura || '')
         .trim()
         .slice(0, 500),
+      String(b.happyHour || '')
+        .trim()
+        .slice(0, 500),
     );
-    ok(res, one('SELECT * FROM configuracion'));
+    ok(res, configuracion());
+  }),
+);
+function sedeValues(b, id = 0) {
+  const nombre = text(b.nombre, 'el nombre de la sede');
+  if (one('SELECT id FROM sedes WHERE nombre=? AND id<>?', nombre, id))
+    fail('Ya hay una sede con ese nombre.', 409);
+  return [nombre, text(b.direccion, 'la dirección', 500)];
+}
+router.post(
+  '/sedes',
+  requireAdmin,
+  route((req, res) =>
+    ok(
+      res,
+      one(
+        'INSERT INTO sedes(nombre,direccion) VALUES(?,?) RETURNING *',
+        ...sedeValues(req.body),
+      ),
+      201,
+    ),
+  ),
+);
+router.put(
+  '/sedes/:id',
+  requireAdmin,
+  route((req, res) => {
+    const row = one(
+      'UPDATE sedes SET nombre=?,direccion=? WHERE id=? RETURNING *',
+      ...sedeValues(req.body, req.params.id),
+      req.params.id,
+    );
+    if (!row) fail('Sede no encontrada.', 404);
+    ok(res, row);
+  }),
+);
+router.delete(
+  '/sedes/:id',
+  requireAdmin,
+  route((req, res) => {
+    if (!one('SELECT id FROM sedes WHERE id=?', req.params.id))
+      fail('Sede no encontrada.', 404);
+    if (listSedes().length === 1)
+      fail('Tiene que quedar al menos una sede.', 409);
+    run('DELETE FROM sedes WHERE id=?', req.params.id);
+    ok(res, null);
   }),
 );
 router.get(

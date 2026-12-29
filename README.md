@@ -36,16 +36,18 @@ Desde `frontend/`, `npm run dev:demo` la abre en `http://localhost:5173`. Admini
 
 ## Funciones
 
-- **Público:** portada con la carta por categoría, el pedido a la vista, reserva y galería con ampliación y teclado. La API conserva los eventos, pero la web no los muestra.
+- **Público:** portada con la carta por categoría, el pedido a la vista, happy hour, reserva, sedes y galería con ampliación y teclado. La API conserva los eventos, pero la web no los muestra.
 - **Cuenta:** registro con nombre, email, teléfono y contraseña, inicio y cierre de sesión. No incluye emails, recuperación de contraseña ni pagos online.
+- **Sedes:** la reserva y el retiro piden elegir una. El delivery no: el local decide desde cuál sale. Cada reserva y pedido guarda una copia del nombre, así el historial no cambia si la sede se renombra o se elimina.
+- **Happy hour:** se muestra en la portada como información. No descuenta en los pedidos online.
 - **Reservas:** se completan sin cuenta y se confirman al ingresar, sin perder los datos. Cada cliente consulta, solicita, edita y cancela sus reservas futuras no canceladas. Una edición vuelve a pendiente. Administración puede confirmar, editar y eliminar con confirmación.
 - **Pedidos:** carrito conservado en el navegador, retiro o delivery con dirección y costo fijo, pago al recibir o retirar. Los estados son pendiente, completado y cancelado. El cliente cancela pendientes; administración completa o cancela pendientes. Los estados finales no se reabren.
 - **Fotos:** clientes autenticados suben JPG, PNG o WebP de hasta 5 MB y consultan su estado. Administración aprueba, rechaza o elimina con confirmación. Los archivos pendientes no son públicos.
-- **Administración:** gestión de categorías, productos, imágenes, disponibilidad, destacados, fotos, reservas, pedidos e información del local.
+- **Administración:** gestión de categorías, productos, imágenes, disponibilidad, destacados, fotos, reservas, pedidos, sedes e información del local.
 
 Ingresá con el administrador y abrí **Administración**. Creá categorías antes que productos. Los precios se ingresan en pesos; la API y SQLite almacenan centavos enteros. Los productos no se eliminan físicamente: desmarcá Disponible para conservar los pedidos históricos. No se eliminan categorías con productos asociados.
 
-En **Datos del local**, configurá dirección, horarios, contacto, costo y cobertura. El delivery permanece deshabilitado mientras falten costo o cobertura. La cobertura se informa al cliente; no se calculan distancias ni se valida geográficamente la dirección. Retiro siempre está disponible.
+En **Sedes**, cargá el nombre y la dirección de cada una; siempre queda al menos una. En **Datos del local**, configurá horarios (los mismos para todas), contacto, happy hour, costo y cobertura. El delivery permanece deshabilitado mientras falten costo o cobertura. La cobertura se informa al cliente; no se calculan distancias ni se valida geográficamente la dirección. Retiro siempre está disponible.
 
 El backend calcula el total y guarda una copia de precios, nombres, dirección y costo de entrega en cada pedido. Si cambia un precio, la disponibilidad o el costo de delivery, la interfaz pide actualizar el carrito y confirmar nuevamente. Un fallo al guardar conserva el carrito.
 
@@ -73,7 +75,8 @@ La API usa `{ success: true, data }` y `{ success: false, message }`:
 | `/api/fotos` | GET público, POST autenticado multipart; PUT/DELETE administrativos |
 | `/api/fotos?propias=1` | GET de fotos del cliente |
 | `/api/imagenes/:archivo` | GET, con permisos para fotos sin aprobar |
-| `/api/configuracion` | GET público, PUT administrativo |
+| `/api/configuracion` | GET público (incluye las sedes), PUT administrativo |
+| `/api/sedes` | POST administrativo; PUT/DELETE por ID |
 
 Los clientes no pueden elegir el propietario de sus operaciones enviando otro identificador. Las sesiones duran siete días, se almacenan mediante tokens hasheados en SQLite y cookies HTTP-only. Las contraseñas usan scrypt con sal aleatoria. Los permisos se verifican en la API; los roles no se asignan desde el registro público.
 

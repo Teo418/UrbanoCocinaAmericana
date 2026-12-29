@@ -3,25 +3,27 @@ const KEY = 'urbano-reserva';
 
 export function readDraft() {
   try {
-    const { fecha, hora, cantidadPersonas } = JSON.parse(
+    const { sede, fecha, hora, cantidadPersonas } = JSON.parse(
       sessionStorage.getItem(KEY),
     );
-    return [fecha, hora, cantidadPersonas].every((v) => typeof v === 'string')
-      ? { fecha, hora, cantidadPersonas }
+    return [sede, fecha, hora, cantidadPersonas].every(
+      (v) => typeof v === 'string',
+    )
+      ? { sede, fecha, hora, cantidadPersonas }
       : null;
   } catch {
     return null;
   }
 }
 
-export function saveDraft({ fecha, hora, cantidadPersonas }) {
+export function saveDraft({ sede, fecha, hora, cantidadPersonas }) {
   try {
     sessionStorage.setItem(
       KEY,
-      JSON.stringify({ fecha, hora, cantidadPersonas }),
+      JSON.stringify({ sede, fecha, hora, cantidadPersonas }),
     );
   } catch {
-    // Sin almacenamiento, habrá que volver a completar los tres campos.
+    // Sin almacenamiento, habrá que volver a completar los campos.
   }
 }
 

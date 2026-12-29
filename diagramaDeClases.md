@@ -21,6 +21,7 @@ classDiagram
         +Date fecha
         +Time hora
         +int cantidadPersonas
+        +String sede
         +String estado
         +crearReserva() void
         +cambiarEstado(String nuevoEstado) void
@@ -32,6 +33,7 @@ classDiagram
         +float total
         +String estado
         +String tipoEntrega
+        +String sede
         +calcularTotal() float
         +actualizarEstado(String nuevoEstado) void
     }

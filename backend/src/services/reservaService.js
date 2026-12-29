@@ -2,6 +2,7 @@
 import { one } from '../repositories/siteRepository.js';
 import reservaRepository from '../repositories/reservaRepository.js';
 import { NotFoundError, BadRequestError } from '../exceptions/AppError.js';
+import { checkSede } from './sedeService.js';
 import Messages from '../enums/Messages.js';
 
 const camposEditables = [
@@ -10,6 +11,7 @@ const camposEditables = [
   'cantidadPersonas',
   'idCliente',
   'estado',
+  'sede',
 ];
 const estados = ['pendiente', 'confirmada', 'cancelada'];
 
@@ -39,7 +41,7 @@ const enteroPositivo = (valor) => {
   return Number.isSafeInteger(numero) && numero > 0 ? numero : null;
 };
 
-const validarDatosReserva = (datos, { permitirPasado = false } = {}) => {
+const validarDatosReserva = (datos, { permitirPasado = false, sedeActual } = {}) => {
   const { fecha, hora, estado } = datos;
   const cantidadPersonas = enteroPositivo(datos.cantidadPersonas);
   const idCliente = enteroPositivo(datos.idCliente);
@@ -65,7 +67,19 @@ const validarDatosReserva = (datos, { permitirPasado = false } = {}) => {
   }
   if (!one('SELECT id FROM usuarios WHERE id=?', idCliente))
     throw new BadRequestError('Cliente inexistente.');
-  return { fecha, hora: hora.slice(0, 5), cantidadPersonas, idCliente, estado };
+  // Una reserva existente conserva su sede aunque ya no esté en la lista.
+  const sede =
+    sedeActual !== undefined && datos.sede === sedeActual
+      ? sedeActual
+      : checkSede(datos.sede);
+  return {
+    fecha,
+    hora: hora.slice(0, 5),
+    cantidadPersonas,
+    idCliente,
+    estado,
+    sede,
+  };
 };
 
 const obtenerTodas = () => {
@@ -90,7 +104,10 @@ const actualizar = (id, datosActualizados) => {
   const datos = { ...actual, ...camposPermitidos(datosActualizados) };
   return reservaRepository.update(
     id,
-    validarDatosReserva(datos, { permitirPasado: true }),
+    validarDatosReserva(datos, {
+      permitirPasado: true,
+      sedeActual: actual.sede,
+    }),
   );
 };
 

@@ -102,6 +102,7 @@ it('mantiene el contrato HTTP y los cambios después de reiniciar la API con el 
       hora: '21:30',
       cantidadPersonas: 3,
       idCliente: 1,
+      sede: 'Palermo',
     };
     const response = await request('', { method: 'POST', body: values });
     assert.equal(response.status, 201);

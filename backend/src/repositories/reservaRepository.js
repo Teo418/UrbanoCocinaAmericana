@@ -1,10 +1,10 @@
 import Reserva from '../models/Reserva.js';
 import { getDatabase } from '../database/connection.js';
 
-const columns = 'id, fecha, hora, cantidadPersonas, estado, idCliente';
+const columns = 'id, fecha, hora, cantidadPersonas, estado, idCliente, sede';
 
 function toReserva(row) {
-  return row ? new Reserva(row.id, row.fecha, row.hora, row.cantidadPersonas, row.estado, row.idCliente) : null;
+  return row ? new Reserva(row.id, row.fecha, row.hora, row.cantidadPersonas, row.estado, row.idCliente, row.sede) : null;
 }
 
 function normalizeId(id) {
@@ -25,22 +25,22 @@ export function createReservaRepository(getConnection = getDatabase) {
     return toReserva(getConnection().prepare(`SELECT ${columns} FROM reservas WHERE id = ?`).get(number));
   };
 
-  const create = ({ fecha, hora, cantidadPersonas, estado = 'pendiente', idCliente }) => {
+  const create = ({ fecha, hora, cantidadPersonas, estado = 'pendiente', idCliente, sede = '' }) => {
     const row = getConnection().prepare(`
-      INSERT INTO reservas (fecha, hora, cantidadPersonas, estado, idCliente)
-      VALUES (?, ?, ?, ?, ?) RETURNING ${columns}
-    `).get(fecha, hora, cantidadPersonas, estado, idCliente);
+      INSERT INTO reservas (fecha, hora, cantidadPersonas, estado, idCliente, sede)
+      VALUES (?, ?, ?, ?, ?, ?) RETURNING ${columns}
+    `).get(fecha, hora, cantidadPersonas, estado, idCliente, sede);
     return toReserva(row);
   };
 
   const update = (id, datosActualizados) => {
     const current = findById(id);
     if (!current) return null;
-    const { fecha, hora, cantidadPersonas, estado, idCliente } = { ...current, ...datosActualizados };
+    const { fecha, hora, cantidadPersonas, estado, idCliente, sede } = { ...current, ...datosActualizados };
     const row = getConnection().prepare(`
-      UPDATE reservas SET fecha = ?, hora = ?, cantidadPersonas = ?, estado = ?, idCliente = ?
+      UPDATE reservas SET fecha = ?, hora = ?, cantidadPersonas = ?, estado = ?, idCliente = ?, sede = ?
       WHERE id = ? RETURNING ${columns}
-    `).get(fecha, hora, cantidadPersonas, estado, idCliente, current.id);
+    `).get(fecha, hora, cantidadPersonas, estado, idCliente, sede, current.id);
     return toReserva(row);
   };
 

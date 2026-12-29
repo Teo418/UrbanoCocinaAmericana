@@ -1,14 +1,21 @@
 import salon from '../assets/images/salon-ilustrativo.webp';
 import bar from '../assets/images/bar-ilustrativo.webp';
 import mesa from '../assets/images/mesa-ilustrativa.webp';
+import happyHour from '../assets/images/happy-hour.webp';
 import ribs from '../assets/images/ribs-tacos-burgers.webp';
 
-// Foto de la carta impresa del local.
+// Fotos de la carta impresa del local.
 export const heroPhoto = {
   src: ribs,
   alt: 'Ribs con barbacoa, burger con cheddar y bacon, bastones de queso y tacos sobre la mesa.',
   width: 1069,
   height: 1133,
+};
+export const happyHourPhoto = {
+  src: happyHour,
+  alt: 'Dos copas de Aperol Spritz con hielo y rodajas de naranja.',
+  width: 900,
+  height: 600,
 };
 
 // Material ilustrativo: estas imágenes no representan al local.

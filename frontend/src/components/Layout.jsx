@@ -143,8 +143,11 @@ export default function Layout({ children, route }) {
         <div className="container footer__grid">
           <Brand />
           <address>
-            {info?.direccion || business.address}
-            <br />
+            {(info?.sedes || business.sedes).map((sede) => (
+              <span key={sede.id}>
+                {sede.nombre}: {sede.direccion}
+              </span>
+            ))}
             {info?.horarios || business.hours}
             {info?.contacto && (
               <>

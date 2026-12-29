@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
@@ -37,7 +38,7 @@ describe('Configuración y migraciones de SQLite', () => {
       migrate(database);
       assert.equal(
         database.prepare('PRAGMA user_version').get().user_version,
-        2,
+        3,
       );
       assert.equal(
         database.prepare('SELECT COUNT(*) AS total FROM reservas').get().total,
@@ -52,14 +53,37 @@ describe('Configuración y migraciones de SQLite', () => {
     }
   });
 
+  it('al sumar sedes conserva la dirección que ya había cargado administración', () => {
+    const database = new DatabaseSync(':memory:');
+    try {
+      for (const file of ['001-create-reservas.sql', '002-site.sql'])
+        database.exec(
+          readFileSync(new URL(`./migrations/${file}`, import.meta.url), 'utf8'),
+        );
+      database.exec(
+        "UPDATE configuracion SET direccion='Otra 123'; PRAGMA user_version = 2;",
+      );
+      migrate(database);
+      assert.deepEqual(
+        database
+          .prepare('SELECT direccion FROM sedes ORDER BY id')
+          .all()
+          .map((sede) => sede.direccion),
+        ['Otra 123', 'José A. Cabrera 5502', 'Montañeses 2298'],
+      );
+    } finally {
+      database.close();
+    }
+  });
+
   it('rechaza una versión futura sin cambiarla ni dejar una transacción abierta', () => {
     const database = new DatabaseSync(':memory:');
     try {
-      database.exec('PRAGMA user_version = 3;');
-      assert.throws(() => migrate(database), /este backend admite hasta la 2/);
+      database.exec('PRAGMA user_version = 4;');
+      assert.throws(() => migrate(database), /este backend admite hasta la 3/);
       assert.equal(
         database.prepare('PRAGMA user_version').get().user_version,
-        3,
+        4,
       );
       assert.equal(database.isTransaction, false);
     } finally {

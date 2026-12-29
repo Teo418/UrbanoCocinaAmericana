@@ -6,6 +6,7 @@ const migrations = [
     file: new URL('./migrations/001-create-reservas.sql', import.meta.url),
   },
   { version: 2, file: new URL('./migrations/002-site.sql', import.meta.url) },
+  { version: 3, file: new URL('./migrations/003-sedes.sql', import.meta.url) },
 ];
 
 export function migrate(database) {

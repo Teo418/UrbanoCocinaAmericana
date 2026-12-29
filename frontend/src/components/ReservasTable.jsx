@@ -17,6 +17,7 @@ export default function ReservasTable({
         <thead>
           <tr>
             <th scope="col">Reserva</th>
+            <th scope="col">Sede</th>
             <th scope="col">Fecha y hora</th>
             <th scope="col">Personas</th>
             {admin && <th scope="col">Cliente</th>}
@@ -37,6 +38,7 @@ export default function ReservasTable({
                   #{reserva.id}
                 </button>
               </td>
+              <td data-label="Sede">{reserva.sede || 'Sin indicar'}</td>
               <td data-label="Fecha y hora">
                 <div>{formatDate(reserva.fecha, { month: 'short' })}</div>
                 <span className="table-time">{formatTime(reserva.hora)} h</span>

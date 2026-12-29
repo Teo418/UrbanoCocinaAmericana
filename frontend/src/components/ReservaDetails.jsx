@@ -6,6 +6,7 @@ export default function ReservaDetails({ reserva }) {
   const { user } = useSession();
   return <dl className="reservation-details">
     <div><dt>Número de reserva</dt><dd>#{reserva.id}</dd></div>
+    <div><dt>Sede</dt><dd>{reserva.sede || 'Sin indicar'}</dd></div>
     <div><dt>Fecha</dt><dd>{formatDate(reserva.fecha)}</dd></div>
     <div><dt>Hora</dt><dd>{formatTime(reserva.hora)}</dd></div>
     <div><dt>Personas</dt><dd>{reserva.cantidadPersonas}</dd></div>

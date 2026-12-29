@@ -29,8 +29,12 @@ const product = {
 };
 const config = {
   nombre: 'Urbano',
-  direccion: 'Local',
+  sedes: [
+    { id: 1, nombre: 'Centro', direccion: 'Calle 1' },
+    { id: 2, nombre: 'Norte', direccion: 'Calle 2' },
+  ],
   horarios: '12 a 00',
+  happyHour: 'Todos los días hasta las 23:00: Gin Tonic.',
   costoDelivery: null,
   cobertura: '',
 };
@@ -85,6 +89,12 @@ it('la portada ofrece pedir y reservar, sin eventos', async () => {
   expect(
     await screen.findByRole('heading', { name: 'Burger demo' }),
   ).toBeVisible();
+  expect(screen.getByRole('heading', { name: '2x1 Happy Hour' })).toBeVisible();
+  expect(screen.getByText(config.happyHour)).toBeVisible();
+  expect(screen.getByText('Centro y Norte')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: 'Cómo llegar a Norte' }).href,
+  ).toContain('Calle%202');
   expect(screen.queryByText(/evento/i)).not.toBeInTheDocument();
   expect(fetch.mock.calls.some(([url]) => url.endsWith('/eventos'))).toBe(
     false,
@@ -114,7 +124,9 @@ it('sin cuenta conserva la reserva cargada y la envía después de ingresar', as
       true,
     ),
   );
+  await screen.findByText('Centro y Norte');
   const values = [
+    [/^Sede/, 'Norte'],
     [/^Fecha/, '2099-12-20'],
     [/^Hora/, '21:30'],
     [/^Personas/, '4'],
@@ -132,7 +144,7 @@ it('sin cuenta conserva la reserva cargada y la envía después de ingresar', as
   );
   await waitFor(() => expect(window.location.hash).toBe('#/reservar'));
   for (const [label, value] of values)
-    expect(await screen.findByLabelText(label)).toHaveDisplayValue(value);
+    expect((await screen.findByLabelText(label)).value).toBe(value);
   fireEvent.submit(screen.getByRole('form', { name: 'Reservar mesa' }));
   expect(
     await screen.findByRole('heading', { name: 'Recibimos tu reserva' }),
@@ -141,6 +153,7 @@ it('sin cuenta conserva la reserva cargada y la envía después de ingresar', as
     ([url, o]) => url === '/api/reservas' && o.method === 'POST',
   );
   expect(JSON.parse(options.body)).toEqual({
+    sede: 'Norte',
     fecha: '2099-12-20',
     hora: '21:30',
     cantidadPersonas: 4,
@@ -224,9 +237,15 @@ it('confirma un pedido y vacía el carrito solo tras el éxito', async () => {
   );
   navigate('/carrito');
   render(<App />);
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Confirmar pedido' }),
-  );
+  const confirm = await screen.findByRole('button', {
+    name: 'Confirmar pedido',
+  });
+  fireEvent.click(confirm);
+  expect(fetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
+  fireEvent.change(screen.getByLabelText(/^¿Dónde lo retirás?/), {
+    target: { value: 'Norte' },
+  });
+  fireEvent.click(confirm);
   await waitFor(() => expect(window.location.hash).toBe('#/pedidos'));
   expect(localStorage.getItem('urbano-cart')).toBe('[]');
   const [, options] = fetch.mock.calls.find(
@@ -234,6 +253,7 @@ it('confirma un pedido y vacía el carrito solo tras el éxito', async () => {
   );
   expect(JSON.parse(options.body)).toMatchObject({
     tipoEntrega: 'retiro',
+    sede: 'Norte',
     costoEntrega: 0,
     items: [{ idProducto: 1, cantidad: 2, precio: 850000 }],
   });

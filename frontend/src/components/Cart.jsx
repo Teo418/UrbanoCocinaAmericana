@@ -22,7 +22,11 @@ function read() {
 export function CartProvider({ children }) {
   const [items, setItems] = useState(read);
   // Vive acá para no perderse si la persona tiene que ingresar antes de confirmar.
-  const [delivery, setDelivery] = useState({ type: 'retiro', address: '' });
+  const [delivery, setDelivery] = useState({
+    type: 'retiro',
+    address: '',
+    sede: '',
+  });
   const { notify } = useNotifications();
   function update(next) {
     setItems(next);
