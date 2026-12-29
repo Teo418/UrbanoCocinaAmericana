@@ -19,7 +19,7 @@ export default function ReservasTable({
             <th scope="col">Reserva</th>
             <th scope="col">Fecha y hora</th>
             <th scope="col">Personas</th>
-            <th scope="col">Cliente</th>
+            {admin && <th scope="col">Cliente</th>}
             <th scope="col">Estado</th>
             <th scope="col">Acciones</th>
           </tr>
@@ -42,7 +42,7 @@ export default function ReservasTable({
                 <span className="table-time">{formatTime(reserva.hora)} h</span>
               </td>
               <td data-label="Personas">{reserva.cantidadPersonas}</td>
-              <td data-label="Cliente">#{reserva.idCliente}</td>
+              {admin && <td data-label="Cliente">#{reserva.idCliente}</td>}
               <td data-label="Estado">
                 <span className={`status status--${reserva.estado}`}>
                   {stateLabel(reserva.estado)}

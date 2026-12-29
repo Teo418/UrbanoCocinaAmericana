@@ -1,89 +1,131 @@
-.account-links {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding-block: 0.75rem;
-  align-items: center;
-  border-bottom: 1px solid var(--color-surface-raised);
-}
-.account-links button {
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-}
-.compact-form {
+.record {
   display: grid;
-  gap: 1.25rem;
-  max-width: 40rem;
-  margin-block: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-line);
 }
-.data-card {
-  padding: 1.5rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-raised);
-  border-radius: 12px;
-  margin-block: 1rem;
-  overflow-wrap: anywhere;
+
+.record h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 700;
 }
-.data-card h2,
-.data-card h3 {
-  margin-bottom: 1rem;
+
+.record p {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
 }
-.data-card img {
-  max-height: 18rem;
-  object-fit: contain;
+
+.record__price {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
 }
+
+.record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.detail-lines {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+  font-variant-numeric: tabular-nums;
+}
+
 .photo-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 2rem 1.5rem;
+  margin-top: 2rem;
 }
-.admin-section {
-  padding-block: 2rem;
-  border-bottom: 1px solid var(--color-surface-raised);
+
+.photo-list figure {
+  margin: 0;
 }
-.admin-section h2 {
-  margin-bottom: 1.5rem;
-}
-.admin-list {
-  padding: 0;
-  list-style: none;
-}
-.admin-list li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--color-surface-raised);
-}
-.admin-list li > span {
-  flex: 1 1 12rem;
-}
-.product-list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 1.5rem;
-  margin-block: 2rem;
-}
-.product {
-  padding: 1rem;
-  border: 1px solid var(--color-surface-raised);
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.product img {
+
+.photo-list img {
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
   object-fit: cover;
 }
-.product .button {
-  margin-top: auto;
+
+.photo-list figcaption, .photo-list p {
+  margin-block: 0.6rem;
+}
+
+.photo-list .button {
+  padding-inline: 0.9rem;
+}
+
+.photo-list .form-actions {
+  gap: 0.5rem;
+}
+
+.admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.admin-section {
+  padding-top: 2rem;
+}
+
+.admin-section h2 {
+  font-size: 1.6rem;
+}
+
+.admin-section > .field, .admin-section > .panel {
+  max-width: 40rem;
+  margin-top: 1rem;
+}
+
+.admin-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.admin-list li > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .record__actions {
+    grid-column: 1 / -1;
+  }
 }
 
 .demo-banner {
@@ -92,9 +134,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem 1.5rem;
-  padding: 0.5rem 1rem;
-  color: var(--color-background);
-  background: var(--color-accent);
+  padding: 0.15rem 1rem;
+  color: #ffffff;
+  background: #2b0b2a;
   font-size: 0.875rem;
 }
 .demo-banner > p {
@@ -110,4 +152,16 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .demo-banner {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+  .demo-banner > button {
+    flex-shrink: 0;
+  }
 }

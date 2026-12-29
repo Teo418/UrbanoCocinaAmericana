@@ -19,12 +19,9 @@ import ResourceState from '../components/ResourceState.jsx';
 import Button from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
 import Field from '../components/Field.jsx';
-import Icon from '../components/Icon.jsx';
 
 function DetailContent({ id }) {
   const loader = useCallback((options) => getReserva(id, options), [id]);
-  const { user } = useSession();
-  const admin = user.rol === 'admin';
   const { data, loading, error, reload } = useAsyncResource(loader);
   useErrorNotification(error);
 
@@ -45,7 +42,7 @@ function DetailContent({ id }) {
     <>
       <ReservaDetails reserva={data} />
       <a className="button button--secondary" href={`#/reservas/${id}/editar`}>
-        Editar reserva <Icon name="edit" />
+        Editar reserva
       </a>
     </>
   );
@@ -128,7 +125,7 @@ export default function ReservasPage() {
   } else if (!data.length) {
     results = (
       <ResourceState title="Todavía no hay reservas" icon="calendar">
-        Creá la primera reserva con el botón «Nueva reserva».
+        Cuando haya una, la vas a ver acá con su estado.
       </ResourceState>
     );
   } else {
@@ -163,22 +160,15 @@ export default function ReservasPage() {
 
   return (
     <div className="container page reservations-page">
-      <a className="back-link" href="#/">
-        Volver al inicio
-      </a>
       <div className="page-heading">
-        <div>
-          <h1 ref={heading} tabIndex={-1}>
-            Reservas.
-          </h1>
-          <p>Consultá y organizá las próximas visitas.</p>
-        </div>
-        <a className="button button--primary" href="#/reservar">
-          <Icon name="plus" />
+        <h1 ref={heading} tabIndex={-1}>
+          {admin ? 'Reservas del local' : 'Mis reservas'}
+        </h1>
+        <a className="button button--action" href="#/reservar">
           Nueva reserva
         </a>
       </div>
-      <div className="filters filters--reservations">
+      {admin && (<div className="filters">
         <Field
           label="Número de reserva o cliente"
           type="search"
@@ -213,7 +203,7 @@ export default function ReservasPage() {
         >
           Actualizar
         </Button>
-      </div>
+      </div>)}
       {results}
       <Dialog
         open={detailId !== null}

@@ -6,6 +6,7 @@ import { DEMO_KEY } from './mode.js';
 function resetDemo() {
   for (const key of [DEMO_KEY, 'urbano-cart'])
     localStorage.removeItem(key);
+  sessionStorage.removeItem('urbano-reserva');
   window.location.hash = '/';
   window.location.reload();
 }
@@ -15,8 +16,8 @@ export default function DemoBanner() {
   return (
     <aside className="demo-banner" aria-label="Aviso de demostración">
       <p>
-        <strong>Versión de demostración.</strong> Los pedidos y reservas no son
-        reales. La carta, los precios y los eventos son de ejemplo.
+        <strong>Versión de prueba.</strong> Los pedidos y las reservas no
+        llegan al local.
       </p>
       <button type="button" onClick={() => setOpen(true)}>
         Reiniciar demo

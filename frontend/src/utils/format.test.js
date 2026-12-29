@@ -5,7 +5,7 @@ describe('Precios en pesos argentinos', () => {
   it('formatea números con separadores locales y centavos', () => {
     expect(formatPrice(12500.5).replace(/\s/g, ' ')).toBe('$ 12.500,50');
     expect(formatPrice('12500.5')).toBe(formatPrice(12500.5));
-    expect(formatPrice(0).replace(/\s/g, ' ')).toBe('$ 0,00');
+    expect(formatPrice(0).replace(/\s/g, ' ')).toBe('$ 0');
   });
 
   it.each([null, undefined, '', ' ', 'abc', -1, NaN, Infinity, true])(

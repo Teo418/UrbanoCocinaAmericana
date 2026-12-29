@@ -2,6 +2,7 @@
 // todo en localStorage: los datos no salen del navegador.
 import { ApiError } from '../services/apiClient.js';
 import { isValidTime, parseDateInput, toDateInput } from '../utils/dates.js';
+import { dishUrl } from './carta.js';
 import { createSeed, DEMO_ADMIN } from './seed.js';
 import { readImage } from './image.js';
 import { DEMO_KEY } from './mode.js';
@@ -360,6 +361,8 @@ function handle(db, { method, resource, id, action, query, body, image }) {
     case 'GET productos':
       return db.productos.map((product) => ({
         ...product,
+        // Se resuelve al consultar: la URL cambia con cada publicación.
+        imagen: product.imagen && dishUrl(product.imagen),
         categoria: db.categorias.find((c) => c.id === product.idCategoria)
           ?.nombre,
       }));

@@ -76,7 +76,7 @@ function fill(values = {}) {
   const fields = {
     Fecha: '2099-12-20',
     Hora: '21:30',
-    'Cantidad de personas': '3',
+    Personas: '3',
     ...values,
   };
   for (const [label, value] of Object.entries(fields)) {
@@ -86,7 +86,7 @@ function fill(values = {}) {
   }
 }
 
-function submit(name = 'Solicitar reserva') {
+function submit(name = 'Reservar mesa') {
   fireEvent.submit(screen.getByRole('form', { name }));
 }
 
@@ -95,6 +95,7 @@ function requests(method) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   records = [];
   nextId = 1;
   vi.stubGlobal('fetch', vi.fn(fakeApi));
@@ -123,12 +124,12 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     fill();
     submit();
     const heading = await screen.findByRole('heading', {
-      name: 'Solicitud recibida.',
+      name: 'Recibimos tu reserva',
     });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText('Pendiente')).toBeVisible();
     expect(screen.getByText('#1')).toBeVisible();
-    expect(screen.getByText(/El local todavía debe confirmar/)).toBeVisible();
+    expect(screen.getByText(/Falta que el local la confirme/)).toBeVisible();
     expect(JSON.parse(requests('POST')[0][1].body)).toEqual({
       fecha: '2099-12-20',
       hora: '21:30',
@@ -139,7 +140,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
       'Recibimos tu solicitud',
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'Solicitar otra reserva' }),
+      screen.getByRole('button', { name: 'Hacer otra reserva' }),
     );
     expect(screen.getByRole('form')).toBeVisible();
     expect(
@@ -159,13 +160,13 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'El servidor está ocupado',
     );
-    expect(screen.getByLabelText(/^Cantidad de personas/)).toHaveValue(3);
+    expect(screen.getByLabelText(/^Personas/)).toHaveValue(3);
     expect(
-      screen.getByRole('button', { name: 'Solicitar reserva' }),
+      screen.getByRole('button', { name: 'Reservar mesa' }),
     ).toBeEnabled();
     submit();
     expect(
-      await screen.findByRole('heading', { name: 'Solicitud recibida.' }),
+      await screen.findByRole('heading', { name: 'Recibimos tu reserva' }),
     ).toBeVisible();
     expect(requests('POST')).toHaveLength(2);
   });
@@ -186,7 +187,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     expect(requests('POST')).toHaveLength(1);
     await act(async () => resolve(reply({ ...example, cantidadPersonas: 3 })));
     expect(
-      await screen.findByRole('heading', { name: 'Solicitud recibida.' }),
+      await screen.findByRole('heading', { name: 'Recibimos tu reserva' }),
     ).toBeVisible();
   });
 
@@ -201,7 +202,7 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     );
     submit('Editar reserva');
     expect(
-      await screen.findByRole('heading', { name: 'Cambios guardados.' }),
+      await screen.findByRole('heading', { name: 'Cambios guardados' }),
     ).toBeVisible();
     expect(screen.getByText('Confirmada')).toBeVisible();
     const [url, options] = requests('PUT')[0];
@@ -220,15 +221,15 @@ describe('Alta y edición de reservas desde la interfaz', () => {
     start('/reservas/1/editar');
     await screen.findByRole('form');
     submit('Editar reserva');
-    await screen.findByRole('heading', { name: 'Cambios guardados.' });
+    await screen.findByRole('heading', { name: 'Cambios guardados' });
     navigate('/reservas/2/editar');
     await screen.findByRole('form');
-    expect(screen.getByLabelText(/^Cantidad de personas/)).toHaveValue(5);
+    expect(screen.getByLabelText(/^Personas/)).toHaveValue(5);
     navigate('/reservar');
     expect(
-      screen.getByRole('form', { name: 'Solicitar reserva' }),
+      screen.getByRole('form', { name: 'Reservar mesa' }),
     ).toBeVisible();
-    expect(screen.getByLabelText(/^Cantidad de personas/)).toHaveValue(null);
+    expect(screen.getByLabelText(/^Personas/)).toHaveValue(null);
     expect(
       screen.queryByLabelText('Estado de la reserva'),
     ).not.toBeInTheDocument();
@@ -400,7 +401,7 @@ describe('Consulta y eliminación de reservas', () => {
     await act(async () => resolve(reply(null)));
     await screen.findByText('Todavía no hay reservas');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Reservas.' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Reservas del local' })).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent(
       'se eliminó correctamente',
     );

@@ -37,9 +37,11 @@ export default function PhotosPage() {
   return (
     <div className="container page">
       <h1>Mis fotos</h1>
-      <form className="form-panel compact-form" onSubmit={submit}>
+      <p>Subí una foto de tu visita. Se publica cuando el local la aprueba.</p>
+      <form className="panel compact-form" onSubmit={submit}>
         <Field
-          label="Imagen JPG, PNG o WebP (hasta 5 MB)"
+          label="Foto"
+          hint="JPG, PNG o WebP de hasta 5 MB."
           name="imagen"
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -47,14 +49,14 @@ export default function PhotosPage() {
           disabled={busy}
         />
         <Field
-          label="Descripción de la imagen"
+          label="¿Qué se ve en la foto?"
           name="descripcion"
           required
           maxLength={500}
           disabled={busy}
         />
         <Button type="submit" busy={busy}>
-          Enviar para aprobación
+          Enviar foto
         </Button>
       </form>
       {r.loading ? (
@@ -71,10 +73,11 @@ export default function PhotosPage() {
       ) : (
         <div className="photo-list">
           {r.data.map((p) => (
-            <figure className="data-card" key={p.id}>
+            <figure key={p.id}>
               <img src={imageUrl(p.imagen)} alt={p.descripcion} width="300" />
               <figcaption>
-                {p.descripcion} · {p.estado}
+                {p.descripcion}{' '}
+                <span className={`status status--${p.estado}`}>{p.estado}</span>
               </figcaption>
             </figure>
           ))}

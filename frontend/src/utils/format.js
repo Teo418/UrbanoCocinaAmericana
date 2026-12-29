@@ -3,6 +3,8 @@ const priceFormatter = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+  // La carta muestra los precios enteros sin centavos.
+  trailingZeroDisplay: 'stripIfInteger',
 });
 
 export function formatPrice(value) {

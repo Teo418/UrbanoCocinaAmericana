@@ -44,9 +44,9 @@ afterEach(() => {
 describe('Demo sin backend', () => {
   it('muestra carta, configuración y eventos sin iniciar sesión', async () => {
     const products = await apiRequest('productos');
-    expect(products.filter((p) => p.destacado)).toHaveLength(4);
+    expect(products.filter((p) => p.destacado)).toHaveLength(7);
     expect(products.every((p) => p.categoria)).toBe(true);
-    expect((await apiRequest('eventos')).length).toBeGreaterThan(0);
+    expect(await apiRequest('eventos')).toEqual([]);
     expect((await apiRequest('configuracion')).costoDelivery).toBeGreaterThan(0);
     expect(await apiRequest('auth/me')).toBeNull();
   });
@@ -133,7 +133,7 @@ describe('Demo sin backend', () => {
       status: 404,
     });
     await expect(
-      post('categorias', { nombre: 'Postres' }),
+      post('categorias', { nombre: 'Desayunos' }),
     ).rejects.toMatchObject({ status: 403 });
   });
 
@@ -156,7 +156,7 @@ describe('Demo sin backend', () => {
 
   it('administración gestiona carta, eventos y configuración', async () => {
     await post('auth/login', DEMO_ADMIN);
-    const category = await post('categorias', { nombre: 'Postres' });
+    const category = await post('categorias', { nombre: 'Desayunos' });
     const product = await post('productos', {
       nombre: 'Brownie',
       descripcion: 'Con helado',
@@ -171,7 +171,7 @@ describe('Demo sin backend', () => {
     await put(`productos/${product.id}`, { ...product, disponible: false });
     expect(
       (await apiRequest('productos')).find((p) => p.id === product.id),
-    ).toMatchObject({ disponible: false, categoria: 'Postres' });
+    ).toMatchObject({ disponible: false, categoria: 'Desayunos' });
 
     const event = await post('eventos', {
       nombre: 'Prueba',

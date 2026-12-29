@@ -46,11 +46,7 @@ function Navigation() {
       </Access>
     );
   } else if (route === '/reservar') {
-    page = (
-      <Access>
-        <ReservaPage key="create" />
-      </Access>
-    );
+    page = <ReservaPage key="create" />;
   } else if (route === '/reservas') {
     page = (
       <Access>

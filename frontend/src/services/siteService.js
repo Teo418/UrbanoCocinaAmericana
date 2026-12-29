@@ -1,5 +1,5 @@
 import { apiRequest } from './apiClient.js';
-import { demoImageUrl, isDemo } from '../demo/mode.js';
+import { isDemo } from '../demo/mode.js';
 export const listProducts = async (options) =>
   (await apiRequest('productos', options)).map((p) => ({
     ...p,
@@ -7,7 +7,6 @@ export const listProducts = async (options) =>
   }));
 export const listCategories = (options) => apiRequest('categorias', options);
 export const getConfig = (options) => apiRequest('configuracion', options);
-export const listEvents = (options) => apiRequest('eventos', options);
 export const listPhotos = (options) => apiRequest('fotos', options);
 export const myPhotos = (options) => apiRequest('fotos?propias=1', options);
 export const listOrders = (options) => apiRequest('pedidos', options);
@@ -32,6 +31,7 @@ export function uploadImage(resource, file, descripcion) {
   return apiRequest(resource, { method: 'POST', body });
 }
 export function imageUrl(name) {
-  if (isDemo()) return demoImageUrl(name);
+  // En la demo la imagen ya es una URL: foto de la carta o data URL.
+  if (isDemo()) return name;
   return `${(import.meta.env.VITE_API_URL?.trim() || '/api').replace(/\/+$/, '')}/imagenes/${name}`;
 }
